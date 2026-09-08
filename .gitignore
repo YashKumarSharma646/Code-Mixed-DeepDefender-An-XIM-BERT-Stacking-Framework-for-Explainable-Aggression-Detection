@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# Trained / saved models and training artifacts
+saved_xlmr/
+saved_indic/
+saved_mbert/
+xlmr/
+indic/
+mbert/
+results/
+checkpoint-*/
+*.pt
+*.bin
+*.safetensors
+runs/
+wandb/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Misc
+*.log

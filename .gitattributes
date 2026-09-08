@@ -1,0 +1,11 @@
+# Treat notebooks as generated for GitHub language stats but keep them in diffs
+*.ipynb linguist-language=Jupyter-Notebook
+
+# Datasets are vendored, not project source
+data/*.csv linguist-vendored
+
+# Normalize line endings for text sources
+*.py   text eol=lf
+*.md   text eol=lf
+*.cff  text eol=lf
+*.txt  text eol=lf

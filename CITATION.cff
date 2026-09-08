@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below."
+title: "Code-Mixed DeepDefender: An XIM-BERT Stacking Framework for Explainable Aggression Detection in Hindi-English Code-Mixed Text"
+type: software
+authors:
+  - family-names: Sharma
+    given-names: Yash Kumar
+  - family-names: Tiwari
+    given-names: Saksham
+  - family-names: Tomar
+    given-names: Aditya
+  - family-names: Jindal
+    given-names: Piyajot
+  - family-names: Kashish
+abstract: >-
+  A stacking ensemble of XLM-RoBERTa, IndicBERT and mBERT with a Logistic
+  Regression meta-classifier for aggression detection (Overtly / Covertly /
+  Non-Aggressive) in Hindi-English code-mixed text, with SHAP-based
+  explanations and a fairness probe. Capstone project, Thapar Institute of
+  Engineering & Technology.
+keywords:
+  - hinglish
+  - code-mixed text
+  - aggression detection
+  - hate speech
+  - explainable AI
+  - SHAP
+  - transformers
+  - stacking ensemble
+license: MIT
+date-released: 2026-09-08
+notes: >-
+  An associated research paper is in preparation and not yet published.
