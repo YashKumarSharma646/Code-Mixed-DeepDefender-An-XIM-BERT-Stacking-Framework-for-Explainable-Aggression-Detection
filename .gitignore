@@ -17,13 +17,25 @@ saved_mbert/
 xlmr/
 indic/
 mbert/
+model_HingRoBERTa-mixed/
+model_XLM-R/
+model_IndicBERTv2/
+xim_v4_final/
+xim_v4_seeds/
+ck_*/
 results/
 checkpoint-*/
 *.pt
 *.bin
 *.safetensors
+*.joblib
+*.npy
 runs/
 wandb/
+
+# Locally-fetched raw dataset (fetched at run time, see data/README.md)
+data/agr_hi_train.csv
+data/agr_hi_dev.csv
 
 # OS / editor
 .DS_Store

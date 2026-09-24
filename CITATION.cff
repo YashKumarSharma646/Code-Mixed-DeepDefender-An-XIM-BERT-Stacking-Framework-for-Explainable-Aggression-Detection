@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this repository, please cite it as below."
-title: "Code-Mixed DeepDefender: An XIM-BERT Stacking Framework for Explainable Aggression Detection in Hindi-English Code-Mixed Text"
+title: "CodeMix DeepDefender: An Explainable, Fairness-Audited Ensemble for Aggression Detection in Hindi-English Code-Mixed Text"
 type: software
 authors:
   - family-names: Sharma
@@ -13,11 +13,16 @@ authors:
     given-names: Piyajot
   - family-names: Kashish
 abstract: >-
-  A stacking ensemble of XLM-RoBERTa, IndicBERT and mBERT with a Logistic
-  Regression meta-classifier for aggression detection (Overtly / Covertly /
-  Non-Aggressive) in Hindi-English code-mixed text, with SHAP-based
-  explanations and a fairness probe. Capstone project, Thapar Institute of
-  Engineering & Technology.
+  CodeMix DeepDefender (CDD) is a soft-voting ensemble of three code-mix-aware
+  transformer encoders (HingRoBERTa-mixed, XLM-R, IndicBERTv2) and a
+  character/word TF-IDF classifier for aggression detection (Overtly /
+  Covertly / Non-Aggressive) in Hindi-English code-mixed text. The project
+  evaluates the ensemble with grouped cross-validation, a held-out test split
+  untouched by any design decision, paired significance testing (McNemar and
+  bootstrap) across three seeds, an error-diversity analysis, a
+  script-conditioned (Roman vs. Devanagari) breakdown, a 288-sentence
+  identity-bias probe, and SHAP explanations over the deployed ensemble.
+  Capstone project, Thapar Institute of Engineering & Technology.
 keywords:
   - hinglish
   - code-mixed text
@@ -26,8 +31,15 @@ keywords:
   - explainable AI
   - SHAP
   - transformers
-  - stacking ensemble
+  - soft voting ensemble
+  - statistical significance
+  - fairness evaluation
 license: MIT
-date-released: 2026-09-08
+date-released: 2026-09-24
 notes: >-
-  An associated research paper is in preparation and not yet published.
+  Two associated research papers are in preparation and not yet published:
+  "CodeMix DeepDefender: An Explainable, Fairness-Audited Ensemble for
+  Aggression Detection in Hindi-English Code-Mixed Text" (the system paper),
+  and "Disagreement Without Benefit: Ensemble Limits, Script Sensitivity and
+  Identity Bias in Hindi-English Code-Mixed Aggression Detection" (the
+  methodology paper on significance testing and error diversity).

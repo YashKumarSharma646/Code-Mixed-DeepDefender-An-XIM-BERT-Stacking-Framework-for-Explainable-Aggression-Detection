@@ -7,21 +7,27 @@ Trolling, Aggression and Cyberbullying (TRAC-1, 2018)** — the `agr_hi` (Hindi)
 Comments were collected primarily from Facebook and manually annotated into three aggression
 levels.
 
-The files here are redistributed **for research reproducibility only** and remain subject to
-the original TRAC-1 data-sharing terms. If you are the dataset owner and want the copies
-removed, please open an issue.
+As of the final pipeline (`notebooks/08_CodeMix_DeepDefender_Final.ipynb`), **this repository
+does not redistribute the raw CSVs.** The notebook fetches them itself, at run time, from the
+official [`kmi-linguistics/trac-1`](https://github.com/kmi-linguistics/trac-1) GitHub mirror:
 
-## Files
+```python
+BASE = "https://raw.githubusercontent.com/kmi-linguistics/trac-1/master/hindi"
+for f in ["agr_hi_train.csv", "agr_hi_dev.csv"]:
+    if not os.path.exists(f"/content/{f}"):
+        !wget -q {BASE}/{f} -O /content/{f}
+```
 
-| File               | Rows    | Purpose                          |
-|--------------------|---------|----------------------------------|
-| `agr_hi_train.csv` | 12,000  | Training split                   |
-| `agr_hi_dev.csv`   | 2,953   | Development / evaluation split   |
+To fetch the files yourself for local use (e.g. to run the earlier notebooks `01`–`07`, which
+expect a local upload rather than a live fetch):
 
-> The raw CSVs load with a couple of extra trailing lines depending on the parser; the
-> notebooks read them with `header=None, names=['text', 'label']`.
+```bash
+BASE="https://raw.githubusercontent.com/kmi-linguistics/trac-1/master/hindi"
+curl -sO "$BASE/agr_hi_train.csv"
+curl -sO "$BASE/agr_hi_dev.csv"
+```
 
-## Format
+## Raw format
 
 No header row. Three comma-separated fields per line:
 
@@ -29,41 +35,69 @@ No header row. Three comma-separated fields per line:
 <comment_id>,<comment_text>,<label>
 ```
 
-Example:
-
 ```
-facebook_corpus_msr_401470,Mahmood Ghaznavi Aor ABdali ko bhol gaya ha tu ... ,OAG
-facebook_corpus_msr_386695,Bhai 60sal pehle desh me kya tha pehle pta kro ... ,CAG
+facebook_corpus_msr_401470,Mahmood Ghaznavi Aor ABdali ko bhol gaya ha tu ...,OAG
+facebook_corpus_msr_386695,Bhai 60sal pehle desh me kya tha pehle pta kro...,CAG
 ```
 
-The notebooks keep only the `text` and `label` columns.
+Raw sizes: 12,000 training rows, 3,001 development rows.
 
 ## Labels
 
-| Code  | Meaning              | Train count | Dev count |
-|-------|----------------------|-------------|-----------|
-| `OAG` | Overtly Aggressive   | 4,856       | 1,240     |
-| `CAG` | Covertly Aggressive  | 4,869       | 1,239     |
-| `NAG` | Non-Aggressive       | 2,275       | 474       |
+| Code  | Meaning              |
+|-------|----------------------|
+| `OAG` | Overtly Aggressive   |
+| `CAG` | Covertly Aggressive  |
+| `NAG` | Non-Aggressive       |
 
-`NAG` is the minority class. After `sklearn.preprocessing.LabelEncoder` (alphabetical):
+`sklearn.preprocessing.LabelEncoder` sorts alphabetically: `CAG -> 0`, `NAG -> 1`, `OAG -> 2`.
 
-```
-CAG -> 0
-NAG -> 1
-OAG -> 2
-```
+## Cleaning, decontamination and the final split
 
-## Preprocessing
+The raw files are **not** used as-is. `src/preprocessing.py` (`normalize_hinglish`) is applied
+first — lowercase, strip URLs and `@mentions`, drop `#`, collapse whitespace — then notebook
+`08` additionally:
 
-All notebooks normalize text before tokenization (see `src/preprocessing.py`):
+1. Drops duplicate `(text, label)` pairs.
+2. Removes every dev comment whose *normalized* text also occurs in training — **131
+   comments** that would otherwise leak directly from train into evaluation.
+3. Splits the remaining dev set once, seeded and **grouped on normalized text** (so the same
+   comment never appears in both halves), into `dev-select` (1,001 comments, used for every
+   design decision — member selection, hyperparameters, combiner choice) and `test-final`
+   (1,828 comments, scored exactly once and touched by nothing else).
+4. Fine-tunes with `StratifiedGroupKFold` (5 folds, grouped on normalized text), and asserts
+   zero text overlap across folds.
 
-- lowercase
-- remove URLs (`http...`, `www...`)
-- remove `@mentions`
-- drop the `#` character (keep the hashtag word)
-- collapse characters repeated 3+ times to 2 (`"nahiiii" -> "nahii"`)
-- collapse whitespace
+Resulting counts:
 
-Notebook `06` additionally augments the `NAG` class with random Hinglish spelling variants
-(`hai -> h / hey / haii`, `nahi -> nhi / nai`, etc.).
+| Split | CAG | OAG | NAG | Total |
+|---|:---:|:---:|:---:|:---:|
+| Train | 4,743 | 4,795 | 2,155 | 11,693 |
+| Development (all) | 1,174 | 1,174 | 481 | 2,829 |
+| — dev-select | – | – | – | 1,001 |
+| — test-final | 759 | 758 | 311 | 1,828 |
+
+`NAG` is the minority class at 18.4%; the two aggressive classes are near-balanced at ~41%
+each. A majority-class predictor reaches 41.5%.
+
+## Two properties this project surfaced
+
+- **65 distinct comments carry contradictory gold labels** (131 rows total) — the same
+  normalized text annotated with two different classes by different annotators. E.g. *"bjp ka
+  dalal"* appears labelled both `CAG` and `OAG`. This sets an empirical accuracy ceiling below
+  100% regardless of model quality, and is why a *grouped* (not merely stratified) k-fold split
+  is necessary: a plain stratified split would leak 21 held-out rows whose text also occurs in
+  training.
+- **The corpus is not uniformly romanized.** Measuring each comment by the share of its
+  alphabetic characters in the Devanagari Unicode block, the training set is **75.2% Roman,
+  24.1% Devanagari, 0.8% mixed.** Every neural model in this project scores measurably higher
+  on the Devanagari slice than the Roman slice — see the script-sensitivity section of
+  [`docs/RESULTS.md`](../docs/RESULTS.md).
+
+## Legacy notebooks (01–07)
+
+The earlier exploratory notebooks expect `agr_hi_train.csv` / `agr_hi_dev.csv` to already exist
+at `/content/` (Colab) — upload the files fetched above, or place them in this `data/`
+directory and adjust the read path. They use the *raw*, non-decontaminated splits, which is one
+of the reasons their reported numbers are not comparable to notebook `08`'s — see
+[`docs/RESULTS.md`](../docs/RESULTS.md#legacy-results-notebooks-01-07).

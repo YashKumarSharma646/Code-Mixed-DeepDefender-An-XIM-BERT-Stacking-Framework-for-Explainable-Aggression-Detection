@@ -1,21 +1,28 @@
-"""Inference for the XIM-BERT-Stack ensemble.
+"""Inference for CodeMix DeepDefender (CDD).
 
-Loads the three fine-tuned transformers produced by
-``notebooks/07_final_xim_bert_stack_ensemble.ipynb`` and combines their
-class probabilities. If a trained Logistic Regression meta-classifier is
-available it is used as the stacking head; otherwise the ensemble falls back
-to averaging the three probability vectors.
+CDD is a soft-voting ensemble over four members, fitted by
+``notebooks/08_CodeMix_DeepDefender_Final.ipynb``:
 
-Expected layout (created by the notebook via ``save_pretrained``)::
+    HingRoBERTa-mixed  (l3cube-pune/hing-roberta-mixed, fine-tuned)
+    XLM-R              (xlm-roberta-base, fine-tuned)
+    IndicBERTv2        (ai4bharat/IndicBERTv2-MLM-only, fine-tuned)
+    TF-IDF             (word 1-2gram + char 2-5gram -> LogisticRegression)
 
-    saved_xlmr/     # xlm-roberta-base, fine-tuned  (+ tokenizer)
-    saved_indic/    # IndicBERTv2, fine-tuned       (+ tokenizer)
-    saved_mbert/    # bert-base-multilingual-cased, fine-tuned (+ tokenizer)
-    meta_clf.joblib # optional: joblib.dump(meta_clf) from the notebook
+A prediction is the class-wise average of the four members' probabilities,
+mirroring the notebook's ``cdd_proba`` function exactly (Section 19, "Load
+the ensemble as one function").
+
+Expected layout, as written by the notebook to its artifacts directory
+(``MyDrive/xim_v4_final`` in Colab; copy locally to run this script)::
+
+    model_HingRoBERTa-mixed/   # save_pretrained output (model + tokenizer)
+    model_XLM-R/
+    model_IndicBERTv2/
+    tfidf_full.joblib          # joblib.dump of the fitted TF-IDF pipeline
 
 Usage::
 
-    python src/inference.py --models-dir . "tu bahut bakwas aadmi hai"
+    python src/inference.py --models-dir /path/to/xim_v4_final "tu bahut bakwas aadmi hai"
 """
 
 from __future__ import annotations
@@ -24,6 +31,7 @@ import argparse
 import os
 from typing import List
 
+import joblib
 import numpy as np
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -38,67 +46,70 @@ LABEL_LONG = {
     "OAG": "Overtly Aggressive",
 }
 
-_SUBDIRS = {
-    "xlmr": "saved_xlmr",
-    "indic": "saved_indic",
-    "mbert": "saved_mbert",
+ENCODER_DIRS = {
+    "HingRoBERTa-mixed": "model_HingRoBERTa-mixed",
+    "XLM-R": "model_XLM-R",
+    "IndicBERTv2": "model_IndicBERTv2",
 }
+TFIDF_FILE = "tfidf_full.joblib"
+MAX_LENGTH = 128
 
 
-class XIMBertStack:
-    """XLM-R + IndicBERT + mBERT stacking ensemble."""
+class CodeMixDeepDefender:
+    """Soft-voting ensemble: HingRoBERTa-mixed + XLM-R + IndicBERTv2 + TF-IDF."""
 
-    def __init__(self, models_dir: str = ".", max_length: int = 128, device: str | None = None):
-        self.max_length = max_length
+    def __init__(self, models_dir: str = ".", device: str | None = None):
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
 
         self.tokenizers = {}
-        self.models = {}
-        for key, sub in _SUBDIRS.items():
-            path = os.path.join(models_dir, sub)
+        self.encoders = {}
+        for label, subdir in ENCODER_DIRS.items():
+            path = os.path.join(models_dir, subdir)
             if not os.path.isdir(path):
                 raise FileNotFoundError(
                     f"Missing fine-tuned model directory: {path}\n"
-                    "Run notebooks/07_final_xim_bert_stack_ensemble.ipynb first "
-                    "(the save_pretrained cells)."
+                    "Run notebooks/08_CodeMix_DeepDefender_Final.ipynb first "
+                    "(Section 10, the refit-and-save step)."
                 )
-            self.tokenizers[key] = AutoTokenizer.from_pretrained(path)
-            self.models[key] = (
-                AutoModelForSequenceClassification.from_pretrained(path).to(self.device).eval()
+            self.tokenizers[label] = AutoTokenizer.from_pretrained(path)
+            self.encoders[label] = (
+                AutoModelForSequenceClassification.from_pretrained(path)
+                .to(self.device)
+                .eval()
             )
 
-        self.meta_clf = None
-        meta_path = os.path.join(models_dir, "meta_clf.joblib")
-        if os.path.isfile(meta_path):
-            import joblib
-
-            self.meta_clf = joblib.load(meta_path)
+        tfidf_path = os.path.join(models_dir, TFIDF_FILE)
+        if not os.path.isfile(tfidf_path):
+            raise FileNotFoundError(
+                f"Missing TF-IDF pipeline: {tfidf_path}\n"
+                "Run notebooks/08_CodeMix_DeepDefender_Final.ipynb first (Section 7)."
+            )
+        self.tfidf = joblib.load(tfidf_path)
 
     @torch.no_grad()
-    def _probs(self, key: str, texts: List[str]) -> np.ndarray:
-        tok = self.tokenizers[key](
-            texts,
-            return_tensors="pt",
-            padding=True,
-            truncation=True,
-            max_length=self.max_length,
-        ).to(self.device)
-        logits = self.models[key](**tok).logits
-        return torch.softmax(logits, dim=1).cpu().numpy()
+    def _encoder_probs(self, label: str, texts: List[str], batch_size: int = 64) -> np.ndarray:
+        tok = self.tokenizers[label]
+        model = self.encoders[label]
+        chunks = []
+        for i in range(0, len(texts), batch_size):
+            batch = texts[i : i + batch_size]
+            enc = tok(
+                batch,
+                return_tensors="pt",
+                padding=True,
+                truncation=True,
+                max_length=MAX_LENGTH,
+            ).to(self.device)
+            logits = model(**enc).logits
+            chunks.append(torch.softmax(logits, dim=1).cpu().numpy())
+        return np.concatenate(chunks)
 
     def predict_proba(self, texts: List[str]) -> np.ndarray:
-        """Return an (n, 3) array of class probabilities (columns = CAG, NAG, OAG)."""
+        """Return an (n, 3) array of class probabilities (columns CAG, NAG, OAG)."""
         texts = [normalize_hinglish(t) for t in texts]
-        p_xlmr = self._probs("xlmr", texts)
-        p_indic = self._probs("indic", texts)
-        p_mbert = self._probs("mbert", texts)
-
-        meta_features = np.concatenate([p_xlmr, p_indic, p_mbert], axis=1)  # (n, 9)
-
-        if self.meta_clf is not None:
-            return self.meta_clf.predict_proba(meta_features)
-        # Fallback: simple average of the three base models.
-        return (p_xlmr + p_indic + p_mbert) / 3.0
+        probs = [self._encoder_probs(label, texts) for label in ENCODER_DIRS]
+        probs.append(self.tfidf.predict_proba(texts))
+        return np.mean(probs, axis=0)
 
     def predict(self, texts: List[str]) -> List[dict]:
         proba = self.predict_proba(texts)
@@ -118,17 +129,20 @@ class XIMBertStack:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Classify Hinglish comments for aggression.")
+    parser = argparse.ArgumentParser(
+        description="Classify Hinglish comments with CodeMix DeepDefender's soft vote."
+    )
     parser.add_argument(
         "--models-dir",
         default=".",
-        help="Directory containing saved_xlmr/ saved_indic/ saved_mbert/ (and optionally meta_clf.joblib).",
+        help="Directory containing model_HingRoBERTa-mixed/, model_XLM-R/, "
+        "model_IndicBERTv2/ and tfidf_full.joblib.",
     )
     parser.add_argument("text", nargs="+", help="One or more comments to classify.")
     args = parser.parse_args()
 
-    clf = XIMBertStack(models_dir=args.models_dir)
-    for text, res in zip(args.text, clf.predict(args.text)):
+    cdd = CodeMixDeepDefender(models_dir=args.models_dir)
+    for text, res in zip(args.text, cdd.predict(args.text)):
         print(f"{text!r}")
         print(f"  -> {res['label']} ({res['label_long']}), confidence={res['confidence']:.3f}")
         print(f"     {res['probs']}")

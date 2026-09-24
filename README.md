@@ -1,251 +1,470 @@
-# Code-Mixed DeepDefender
+# CodeMix DeepDefender
 
-### An XIM-BERT Stacking Framework for Explainable Aggression Detection in Hindi-English Code-Mixed Text
+### An Explainable, Fairness-Audited Ensemble for Aggression Detection in Hindi-English Code-Mixed Text
 
-Code-Mixed DeepDefender is a capstone research project on **aggression detection in Hinglish
-(Hindi-English code-mixed) social-media text**. It builds a stacking ensemble of three
-multilingual transformers — **XLM-RoBERTa, IndicBERT, and mBERT** — combined through a
-**Logistic Regression meta-classifier**, and adds **SHAP-based explainability** and a
-**fairness probe** on top of the classifier.
+CodeMix DeepDefender (**CDD**) is a capstone research project on **aggression detection in
+Hinglish (Hindi-English code-mixed) social-media text** — and, just as importantly, on how
+much an ensemble of pretrained encoders actually buys you on a benchmark this size, once you
+test that claim properly instead of just reporting it.
 
-The repository contains the full experimental trail: every architecture that was tried during
-model selection, from a CNN baseline up to the final `XIM-BERT-Stack` ensemble that achieved
-the best performance (**68.0% accuracy / 67.0% weighted F1** on the development set).
+CDD is a **soft-voting ensemble of four members** — three code-mix-aware transformer encoders
+(`HingRoBERTa-mixed`, `XLM-R`, `IndicBERTv2`) and a character/word TF–IDF logistic-regression
+classifier — evaluated with grouped cross-validation, a held-out test split no design decision
+ever touched, paired significance testing (McNemar + bootstrap) across three seeds, an
+error-diversity analysis (Yule's Q), a script-conditioned breakdown (Roman vs. Devanagari), a
+288-sentence identity-bias probe, and SHAP explanations over the deployed ensemble itself.
+
+**Headline result:** CDD reaches **66.92 ± 0.24 weighted F1** over three seeds on `test-final`
+(n = 1,828) — the best system in every seed — but that margin over the single best encoder
+(**+0.77 to +0.82 points**) is **not statistically significant** (McNemar p > 0.36 in every
+seed). A power analysis shows this benchmark would need roughly **11× its current size** to
+resolve an effect that small. This repository documents both results honestly: the best model
+we found, and the evidence that its advantage over a single fine-tuned encoder is smaller than
+what 1,828 test comments can prove.
 
 ---
 
 ## Table of contents
 
+- [What this repo actually contains](#what-this-repo-actually-contains)
 - [Motivation](#motivation)
 - [Repository structure](#repository-structure)
 - [Dataset](#dataset)
-- [Method: the XIM-BERT-Stack framework](#method-the-xim-bert-stack-framework)
-- [Model-selection journey](#model-selection-journey)
+- [Method: the CodeMix DeepDefender pipeline](#method-the-codemix-deepdefender-pipeline)
 - [Results](#results)
+- [Is the ensemble gain real?](#is-the-ensemble-gain-real)
+- [Why ensembling doesn't help more](#why-ensembling-doesnt-help-more)
+- [Script sensitivity](#script-sensitivity)
 - [Explainability (SHAP)](#explainability-shap)
-- [Fairness testing](#fairness-testing)
+- [Identity-bias probe](#identity-bias-probe)
+- [Earlier exploratory notebooks (01–07)](#earlier-exploratory-notebooks-0107)
 - [Getting started](#getting-started)
-- [Reproducing the experiments](#reproducing-the-experiments)
-- [Limitations and future work](#limitations-and-future-work)
+- [Limitations](#limitations)
 - [Authors](#authors)
-- [Acknowledgements](#acknowledgements)
+- [Associated papers](#associated-papers)
 - [License](#license)
+
+---
+
+## What this repo actually contains
+
+This project went through two phases, and both are kept in the repo on purpose:
+
+1. **Notebooks `01`–`07`** — the original model-selection arc: a CNN baseline, five
+   individually fine-tuned transformers, and a first ensemble (`XLM-R + IndicBERT + mBERT` with
+   a Logistic Regression meta-classifier) that reported 68.0% accuracy on a single ad hoc dev
+   split, with no significance testing, no leakage control between folds, and no seed
+   repetition.
+2. **Notebook `08` — `08_CodeMix_DeepDefender_Final.ipynb`** — the corrected, final,
+   self-contained pipeline. Rebuilding the evaluation properly (decontaminating
+   train/dev overlap, grouping folds on normalized text, holding out a `test-final` split no
+   hyperparameter or model choice ever saw, and repeating everything over three seeds) surfaced
+   that the original ensemble's reported gain did not survive a paired significance test. CDD
+   is the model that resulted from redoing the work rigorously — different members, a cleaner
+   protocol, and an explicit statistical verdict on its own headline claim.
+
+**`08_CodeMix_DeepDefender_Final.ipynb` is the deliverable.** Notebooks `01`–`07` are kept for
+transparency, to show the full arc of what was tried and why the evaluation protocol changed.
 
 ---
 
 ## Motivation
 
-Hinglish is one of the most common registers on Indian social media: users switch between Hindi
-and English inside a single sentence, transliterate Hindi into Roman script, and spell words
-inconsistently. This breaks monolingual NLP pipelines and makes automatic hate / aggression
-detection hard. Three problems in particular motivate this project:
+Hinglish is one of the most common registers on Indian social media: users switch between
+Hindi and English — and often between the Roman and Devanagari scripts — inside a single
+sentence, transliterate inconsistently, and rely on slang and sarcasm. This breaks monolingual
+NLP pipelines. Three problems motivate this project:
 
-1. **Code-mixing and noise** — no standard spelling or grammar, heavy slang, transliteration
-   variation.
-2. **Single models are not enough** — mBERT, XLM-R, IndicBERT and MuRIL each capture different
-   slices of the language, and none dominates on code-mixed text.
-3. **Black-box predictions** — moderation systems that cannot explain *why* a comment was
-   flagged are hard to trust and hard to audit for bias.
+1. **Code-mixing and noise.** No standard spelling or grammar, heavy slang, inconsistent
+   transliteration (`bakwas` / `bakwaas` / `bkwas`).
+2. **Covert aggression is the hard part.** Separating sarcasm/insinuation (`CAG`) from overt
+   abuse (`OAG`) is harder than binary hate detection, and is where almost all residual model
+   error concentrates (65.8% of CDD's errors sit on this boundary).
+3. **Ensemble claims in this literature are rarely tested.** One-to-two-point gains from
+   stacking/voting are routinely reported without a paired significance test, a held-out split
+   untouched by any design decision, or repetition across seeds. This project treats that as a
+   hypothesis to check, not a result to assume.
 
-The project addresses these by (a) fusing three complementary transformers with a lightweight
-meta-classifier, (b) using SHAP to expose the words that drive each decision, and (c) running a
-small hand-built fairness probe to check whether the model reacts to religious-group mentions
-rather than to actual aggression.
+A fourth concern sits alongside these: a detector that is not explainable and not
+bias-checked is not a usable moderation aid regardless of its aggregate score, which is why
+SHAP attributions and a properly-sized (288-sentence, control-matched) fairness probe are part
+of the deliverable, not an afterthought.
 
 ---
 
 ## Repository structure
 
 ```
-Code-Mixed-DeepDefender/
+CodeMix-DeepDefender/
 ├── README.md
 ├── LICENSE
 ├── requirements.txt
 ├── CITATION.cff
 ├── .gitignore
 ├── data/
-│   ├── README.md                 # dataset description, source, label scheme
-│   ├── agr_hi_train.csv          # TRAC-1 Hindi-English aggression — train split
-│   └── agr_hi_dev.csv            # TRAC-1 Hindi-English aggression — dev split
+│   └── README.md                 # dataset source, live-fetch instructions, corpus corrections
 ├── notebooks/
-│   ├── 01_cnn_bilstm_roberta_embeddings.ipynb              # CNN + BiLSTM over frozen RoBERTa embeddings (baseline)
-│   ├── 02_xlmr_base_finetuned.ipynb                        # XLM-RoBERTa-base, fine-tuned
-│   ├── 03_indicbert_base_finetuned.ipynb                   # IndicBERTv2, fine-tuned
-│   ├── 04_mbert_base_finetuned.ipynb                       # bert-base-multilingual-cased, fine-tuned
-│   ├── 05_muril_base_finetuned.ipynb                       # google/muril-base-cased, fine-tuned
-│   ├── 06_xlmr_bilstm_attention_advanced_normalization.ipynb  # XLM-R + BiLSTM + attention + augmentation
-│   └── 07_final_xim_bert_stack_ensemble.ipynb             # FINAL model: XLM-R + IndicBERT + mBERT stack + LR meta-classifier + SHAP + fairness
+│   ├── 01_cnn_bilstm_roberta_embeddings.ipynb              # exploratory
+│   ├── 02_xlmr_base_finetuned.ipynb                        # exploratory
+│   ├── 03_indicbert_base_finetuned.ipynb                   # exploratory
+│   ├── 04_mbert_base_finetuned.ipynb                       # exploratory
+│   ├── 05_muril_base_finetuned.ipynb                       # exploratory
+│   ├── 06_xlmr_bilstm_attention_advanced_normalization.ipynb  # exploratory
+│   ├── 07_final_xim_bert_stack_ensemble.ipynb              # exploratory — first (uncorrected) ensemble
+│   └── 08_CodeMix_DeepDefender_Final.ipynb                # FINAL — the complete, corrected pipeline
 ├── src/
-│   ├── preprocessing.py          # Hinglish normalization used across notebooks
-│   └── inference.py              # load the 3 fine-tuned models + meta-classifier and predict on new text
+│   ├── preprocessing.py          # the Hinglish normalization used by notebook 08
+│   └── inference.py              # load the 3 encoders + TF-IDF and run CDD's soft vote on new text
 └── docs/
-    └── RESULTS.md                # detailed metrics, confusion matrix, per-class numbers
+    └── RESULTS.md                # full result tables: significance, diversity, script, bias probe
 ```
 
-The notebooks are numbered in the order they were explored. `07_final_xim_bert_stack_ensemble.ipynb`
-is the deliverable model; notebooks `01`–`06` are kept for transparency and comparison.
+Notebook `08` is fully self-contained: it downloads the data, cleans and splits it, fine-tunes
+all three encoders with 5-fold out-of-fold prediction, fits the TF–IDF member, builds all three
+combiners, runs significance testing, diversity analysis, the bias probe, and SHAP — in one
+run. It caches every stage to disk (`Google Drive` in Colab) so a disconnect only costs the
+step in flight.
 
 ---
 
 ## Dataset
 
-- **Source:** Hindi-English code-mixed aggression dataset from the *First Workshop on Trolling,
-  Aggression and Cyberbullying (TRAC-1, 2018)* — the `agr_hi` (Hindi) split. Comments were
-  collected primarily from Facebook and manually annotated.
-- **Files:** `data/agr_hi_train.csv`, `data/agr_hi_dev.csv` (each row: `id, text, label`,
-  no header).
-- **Labels (3 classes):**
-  | Code  | Meaning              |
-  |-------|----------------------|
-  | `OAG` | Overtly Aggressive   |
-  | `CAG` | Covertly Aggressive  |
-  | `NAG` | Non-Aggressive       |
-- **Split sizes (as used in this work):**
-  | Split       | CAG   | OAG   | NAG   | Total  |
-  |-------------|-------|-------|-------|--------|
-  | Training    | 4,869 | 4,856 | 2,275 | 12,000 |
-  | Development  | 1,239 | 1,240 | 474   | 2,953  |
-- **Label encoding:** `sklearn.LabelEncoder` sorts alphabetically, so in code
-  `CAG = 0`, `NAG = 1`, `OAG = 2`.
-- **Class imbalance:** `NAG` is the minority class (~19% of training data). Notebook `06`
-  additionally applies light spelling-variation augmentation to the `NAG` class.
+- **Source:** TRAC-1 Hindi-English code-mixed aggression corpus (*First Workshop on Trolling,
+  Aggression and Cyberbullying*, 2018), Facebook comments, fetched directly at run time from
+  the [`kmi-linguistics/trac-1`](https://github.com/kmi-linguistics/trac-1) GitHub mirror.
+  Notebook `08` no longer expects manually uploaded CSVs — it `wget`s `agr_hi_train.csv` and
+  `agr_hi_dev.csv` itself. See [`data/README.md`](data/README.md) for exact fetch commands and
+  the raw file layout.
+- **Labels (3 classes):** `OAG` (Overtly Aggressive), `CAG` (Covertly Aggressive), `NAG`
+  (Non-Aggressive). A majority-class predictor reaches 41.5%.
 
-See [`data/README.md`](data/README.md) for details and licensing notes.
+### Corpus cleaning that the final pipeline adds
 
----
+The original 12,000/3,001 train/dev split is not used as-is. Notebook `08`:
 
-## Method: the XIM-BERT-Stack framework
+1. Lowercases, strips URLs and `@mentions`, drops the `#` character, collapses whitespace.
+2. Drops duplicate `(text, label)` pairs.
+3. Removes every dev comment whose normalized text also appears in training — **131
+   comments** that would otherwise be direct train/test contamination.
+4. Splits the remaining dev set once, seeded and **grouped on normalized text**, into
+   `dev-select` (1,001 comments, used for every design decision) and `test-final` (1,828
+   comments, scored exactly once, touched by nothing else in the project).
+5. Fine-tunes with **`StratifiedGroupKFold`** (5 folds), grouped on normalized text and
+   verified leak-free — a plain stratified k-fold would have leaked 21 held-out rows whose
+   text also occurs in training.
 
-```
-                 ┌──────────────────────────────────────────────────────────┐
-                 │  Text preprocessing / Hinglish normalization             │
-                 │  lowercase · strip URLs · strip @mentions · drop #       │
-                 │  collapse repeated chars · normalize whitespace          │
-                 └───────────────┬──────────────────────────────────────────┘
-                                 │
-        ┌────────────────────────┼────────────────────────┐
-        ▼                        ▼                        ▼
-┌───────────────┐        ┌───────────────┐        ┌───────────────┐
-│  XLM-RoBERTa  │        │   IndicBERT   │        │     mBERT     │
-│  (fine-tuned) │        │  (fine-tuned) │        │  (fine-tuned) │
-│  softmax → 3  │        │  softmax → 3  │        │  softmax → 3  │
-└───────┬───────┘        └───────┬───────┘        └───────┬───────┘
-        │ p⁽¹⁾ (1×3)             │ p⁽²⁾ (1×3)             │ p⁽³⁾ (1×3)
-        └────────────────────────┼────────────────────────┘
-                                 ▼
-                 ┌──────────────────────────────────────────┐
-                 │  Stacking layer: concat → 1×9 meta-vector │
-                 └───────────────┬──────────────────────────┘
-                                 ▼
-                 ┌──────────────────────────────────────────┐
-                 │  Meta-classifier: Multinomial Logistic    │
-                 │  Regression  →  ŷ ∈ {CAG, NAG, OAG}       │
-                 └───────────────┬──────────────────────────┘
-                                 ▼
-                 ┌──────────────────────────────────────────┐
-                 │  SHAP explanation  +  fairness probe      │
-                 └──────────────────────────────────────────┘
-```
+| Split              | CAG   | OAG   | NAG   | Total  |
+|---------------------|-------|-------|-------|--------|
+| Train               | 4,743 | 4,795 | 2,155 | 11,693 |
+| Development (all)  | 1,174 | 1,174 | 481   | 2,829  |
+| — dev-select        | —     | —     | —     | 1,001  |
+| — test-final        | 759   | 758   | 311   | 1,828  |
 
-**Base models** (`num_labels = 3`, all fine-tuned with identical hyperparameters):
+### Two corpus properties this project surfaced
 
-| Component    | Checkpoint                          |
-|--------------|-------------------------------------|
-| XLM-RoBERTa  | `xlm-roberta-base`                  |
-| IndicBERT    | `ai4bharat/IndicBERTv2-MLM-only`    |
-| mBERT        | `bert-base-multilingual-cased`      |
-
-**Training configuration (shared across all transformers):**
-
-| Hyperparameter               | Value    |
-|------------------------------|----------|
-| Learning rate                | 2e-5     |
-| Train batch size             | 8        |
-| Gradient accumulation steps  | 2        |
-| Epochs                       | 5        |
-| Warmup steps                 | 300      |
-| Weight decay                 | 0.01     |
-| Max sequence length          | 128      |
-| Mixed precision              | fp16     |
-| Best-model selection         | weighted F1 |
-
-**Stacking:** each transformer produces a 3-way softmax vector on the dev set. The three
-vectors are concatenated into a 9-dimensional meta-feature. A multinomial Logistic Regression
-(`max_iter=1000`) is fit on 80% of these meta-features and evaluated on the held-out 20%
-(`train_test_split(..., test_size=0.2, stratify=y, random_state=42)`).
-
-Logistic Regression was chosen as the meta-learner for its transparency, low variance on a
-9-dimensional probability space, and negligible compute cost.
+- **65 distinct comments carry contradictory gold labels** (the same normalized text annotated
+  with two different classes across 131 rows) — e.g. *"bjp ka dalal"* is labelled both `CAG`
+  and `OAG`. No classifier can be correct on both copies; this sets an empirical accuracy
+  ceiling below 100%.
+- **The corpus is not uniformly romanized.** Measured by the share of Devanagari characters per
+  comment, the training set is **75.2% Roman, 24.1% Devanagari, 0.8% mixed**. Every neural
+  model in this project scores measurably higher on the Devanagari slice — see
+  [Script sensitivity](#script-sensitivity).
 
 ---
 
-## Model-selection journey
+## Method: the CodeMix DeepDefender pipeline
 
-The final ensemble was reached after trying progressively stronger architectures:
+```
+              TRAC-1 Hindi (kmi-linguistics/trac-1)
+                              │
+          normalize · dedup · decontaminate dev vs. train
+                              │
+        ┌─────────────────────┼─────────────────────┐
+        ▼                                             ▼
+   train (11,693)                         dev-select (1,001)   test-final (1,828)
+        │                                  (all design decisions)   (touched once)
+  StratifiedGroupKFold(5), grouped on normalized text
+        │
+┌───────┼─────────────┬─────────────────┬───────────────────┐
+▼                      ▼                 ▼                   ▼
+HingRoBERTa-mixed    XLM-R          IndicBERTv2         TF–IDF (word 1-2gram
+(fine-tuned)      (fine-tuned)      (fine-tuned)         ⊕ char 2-5gram) + LR
+        │                      │                 │                   │
+        └──────────────────────┴─────────────────┴───────────────────┘
+                                     │  out-of-fold probabilities
+                                     ▼
+                 ┌───────────────────────────────────────┐
+                 │  3 combiners, 2 member sets:           │
+                 │  stacking (multinomial LR, grid-CV)    │
+                 │  majority vote                         │
+                 │  soft vote  ← CodeMix DeepDefender      │
+                 └───────────────────┬─────────────────────┘
+                                     ▼
+        scored once on test-final: McNemar + bootstrap, 3 seeds,
+        error correlation + Yule's Q, per-script accuracy,
+        288-sentence bias probe, SHAP over the full ensemble
+```
 
-| # | Notebook | Approach | Takeaway |
-|---|----------|----------|----------|
-| 01 | `01_cnn_bilstm_roberta_embeddings` | CNN + BiLSTM on **frozen** RoBERTa embeddings | Local n-gram features alone miss too much code-mixed context. |
-| 02 | `02_xlmr_base_finetuned` | Fine-tuned XLM-RoBERTa-base | Strong cross-lingual context, but single-model ceiling. |
-| 03 | `03_indicbert_base_finetuned` | Fine-tuned IndicBERTv2 | Good on Hindi-heavy / transliterated spans. |
-| 04 | `04_mbert_base_finetuned` | Fine-tuned mBERT | Solid all-round contextual baseline. |
-| 05 | `05_muril_base_finetuned` | Fine-tuned MuRIL-base | Competitive but not better than mBERT/XLM-R here. |
-| 06 | `06_xlmr_bilstm_attention_advanced_normalization` | XLM-R + BiLSTM + attention + NAG augmentation | Attention pooling + augmentation helps recall on minority class. |
-| 07 | `07_final_xim_bert_stack_ensemble` | **XLM-R + IndicBERT + mBERT → Logistic Regression** | Complementary errors cancel; best accuracy and F1. |
+### Members
+
+| Member               | Checkpoint / method                                                                 |
+|-----------------------|--------------------------------------------------------------------------------------|
+| HingRoBERTa-mixed      | `l3cube-pune/hing-roberta-mixed` — XLM-R continued-pretrained on code-mixed text     |
+| XLM-R                  | `xlm-roberta-base`                                                                    |
+| IndicBERTv2             | `ai4bharat/IndicBERTv2-MLM-only`                                                      |
+| TF–IDF                | word 1–2-grams (`min_df=2`) ⊕ char 2–5-grams (`min_df=3`), sublinear TF, `LogisticRegression(class_weight="balanced")` |
+
+`HingRoBERTa-mixed` and `XLM-R` are kept together *specifically* because one is the other's
+continued-pretrained descendant — that pair is the direct test of whether shared lineage
+produces shared errors (it doesn't, see [below](#why-ensembling-doesnt-help-more)). `MuRIL` was
+screened and excluded (55.28 weighted F1). `mBERT` from the earlier ensemble was dropped in
+favor of `HingRoBERTa-mixed`, which is both code-mix-specific and the strongest single member.
+The TF–IDF member is fit **per fold**, so its out-of-fold predictions line up with the
+encoders' and it is a legitimate fourth stacking member, not a separate baseline.
+
+### Training configuration (all three encoders)
+
+| Hyperparameter               | Value                          |
+|------------------------------|---------------------------------|
+| Learning rate                 | 2e-5                            |
+| Effective batch size          | 16 (auto-scaled to GPU VRAM)    |
+| Max epochs                    | 8, early stopping (patience 2)   |
+| Warmup                        | 8% linear                       |
+| Weight decay                  | 0.01                             |
+| Max sequence length           | 128 subwords (~5.5% truncated)  |
+| Loss                          | class-weighted cross-entropy    |
+| Checkpoint selection          | weighted F1, **not** eval loss  |
+| Precision                     | bf16 (fp16 fallback)            |
+
+Class imbalance is handled with weighted cross-entropy (`w_c = N / (K·n_c)`). Checkpoint
+selection is deliberately on weighted F1: selecting on validation loss cost one encoder three
+points in an earlier iteration, because under class-weighted loss the loss can *rise* while
+accuracy improves as the model moves more examples across the decision boundary while growing
+more confidently wrong on a minority of them.
+
+### Combiners
+
+Out-of-fold probabilities from the 5-fold loop feed three combiners, over two member sets
+(the 3 encoders, and all 4 members):
+
+- **Stacking** — multinomial Logistic Regression (`class_weight="balanced"`) on the
+  concatenated probability vectors, regularization strength grid-searched by 5-fold CV
+  (`C ∈ {0.1, …, 100}`; chosen `C = 0.1`, interior to the grid).
+- **Majority vote** — each member casts one vote for its arg-max class.
+- **Soft vote** — average the probability vectors, then arg-max. **CodeMix DeepDefender is the
+  soft vote over all four members.**
+
+All three combiners are trained only on training-set out-of-fold predictions and `dev-select`;
+`test-final` is scored exactly once, after every design decision (member set, hyperparameters,
+combiner) is already fixed.
 
 ---
 
 ## Results
 
-Reported on the development set. See [`docs/RESULTS.md`](docs/RESULTS.md) for confusion
-matrices and per-class precision/recall.
+On `test-final` (n = 1,828), seed 42. Full table including per-class F1 and per-script accuracy
+in [`docs/RESULTS.md`](docs/RESULTS.md).
 
-| Model                              | Accuracy (%) | Weighted F1 (%) |
-|------------------------------------|:------------:|:---------------:|
-| CNN + RoBERTa embeddings           | 55.41        | 54.89           |
-| XLM-R + BiLSTM + Attention         | 63.00        | 62.00           |
-| XLM-RoBERTa base (fine-tuned)      | 54.05        | 65.02           |
-| IndicBERT base (fine-tuned)        | 64.27        | 54.31           |
-| MuRIL base (fine-tuned)            | 60.81        | 60.90           |
-| mBERT base (fine-tuned)            | 63.05        | 62.47           |
-| **XIM-BERT-Stack ensemble**        | **68.00**    | **67.00**       |
+| System                                  | Acc (%) | Weighted F1 (%) | Macro F1 (%) |
+|------------------------------------------|:-------:|:---------------:|:------------:|
+| **CDD — Soft vote (3 encoders + TF-IDF)** | **66.58** | **66.65**      | **66.48**    |
+| Majority vote (3 encoders + TF-IDF)      | 66.36   | 66.40            | 65.62        |
+| Majority vote (3 encoders)               | 66.30   | 66.39            | 66.10        |
+| Soft vote (3 encoders)                   | 66.19   | 66.25            | 66.10        |
+| Stacking (3 encoders + TF-IDF)           | 66.30   | 66.23            | 66.24        |
+| HingRoBERTa-mixed (best single encoder)  | 65.81   | 65.81            | 65.53        |
+| Stacking (3 encoders)                    | 65.54   | 65.39            | 65.29        |
+| TF–IDF                                    | 63.46   | 63.58            | 62.78        |
+| XLM-R                                     | 63.35   | 63.41            | 62.86        |
+| IndicBERTv2                               | 61.43   | 61.52            | 61.33        |
 
-The ensemble improves over every individual base model, which is consistent with the base
-models making *different* mistakes that the meta-classifier learns to reconcile.
+Over three seeds (42, 43, 44), CDD averages **66.92 ± 0.24 weighted F1**, ranking first in
+every seed. For reference, the best TRAC-1 shared-task submissions reached 0.64 weighted F1 on
+the official Hindi Facebook test set — a different evaluation set, so the comparison is
+indicative only, not a direct one.
 
-> Numbers vary by a point or two between runs because of GPU non-determinism and the random
-> meta-split. The relative ordering is stable.
+**Confusion matrix, CDD, test-final:**
+
+```
+            pred CAG   pred NAG   pred OAG
+true CAG        496         77        186
+true NAG         93        201         17
+true OAG        216         22        520
+```
+
+Of CDD's 611 errors, **402 (65.8%) are CAG↔OAG confusions** — the covert/overt boundary — while
+`NAG`, the minority class, accounts for only 34.2% of errors despite being 18.4% of the data.
+Isolating the two decisions with a TF–IDF probe: separating `NAG` from the aggressive classes
+reaches 85.2% alone; separating `CAG` from `OAG` alone reaches only 68.2% against a 50% chance
+rate. An 85% first decision composed with a 68% second, over a corpus that is 82% aggressive,
+predicts almost exactly the ~62–67% region every system in the table above occupies. **The
+benchmark's ceiling is largely a restatement of how hard the covert/overt distinction is, not a
+modeling failure.**
+
+---
+
+## Is the ensemble gain real?
+
+This is the project's central methodological finding, and it's reported here rather than
+smoothed over.
+
+**No combiner is statistically distinguishable from any other, or from the best single
+encoder, in any seed.** Paired comparisons on `test-final` (McNemar's exact test + 5,000-sample
+bootstrap):
+
+| A | B | Δ acc (pp) | 95% CI | McNemar p |
+|---|---|:---:|:---:|:---:|
+| Stacking (3 enc.) | Majority vote (3 enc.) | −0.75 | [−2.13, 0.66] | 0.324 |
+| Stacking (3 enc.) | Soft vote (3 enc.) | −0.65 | [−1.86, 0.49] | 0.319 |
+| Majority vote (3 enc.) | HingRoBERTa-mixed (best single) | +0.47 | [−1.09, 2.13] | 0.594 |
+| Stacking (4) | Majority vote (4) | −0.06 | [−1.75, 1.64] | 1.000 |
+| Stacking (4) | Soft vote (4) | −0.28 | [−1.42, 0.88] | 0.707 |
+| Majority vote (4) | HingRoBERTa-mixed (best single) | +0.53 | [−1.31, 2.30] | 0.589 |
+| Majority vote (4) | Majority vote (3 enc.) | +0.06 | [−1.15, 1.26] | 1.000 |
+
+Every interval contains zero; every p-value exceeds 0.3. Repeating the full pipeline under
+seeds 43 and 44 (holding out-of-fold predictions fixed, only re-seeding the full-data refits)
+shows CDD's margin over the best single encoder is remarkably *stable* — **+0.77, +0.82, +0.77
+points across the three seeds** — yet McNemar returns **p = 0.393, 0.369, 0.403** on those same
+comparisons every time. Two of the seven comparisons in the table even **reverse sign between
+seeds**, meaning their ordering in the results table is noise, not signal.
+
+A stable effect with a failing significance test is a **power problem, not a contradiction**.
+McNemar's test is driven by discordant pairs, of which `test-final` supplies only 278 (15.2% of
+items). Detecting a +0.77-point advantage at 80% power and α = 0.05 needs roughly 3,060
+discordant pairs — at the observed rate, an evaluation set of about **20,000 comments, or
+~11× what this 1,828-comment benchmark provides.**
+
+**Practical takeaway:** the one-to-two-point ensemble gains routinely reported on TRAC-1-scale
+benchmarks are, in general, below what benchmarks this size can resolve — whichever direction
+they point. CDD is still the best point estimate found in this project, and is the model this
+repository ships, but its advantage over simply fine-tuning `HingRoBERTa-mixed` alone should
+not be oversold.
+
+---
+
+## Why ensembling doesn't help more
+
+The natural explanation for a null significance result would be that the members are too
+similar to disagree. **The data reject that explanation.** The four members disagree on
+23.2–28.2% of test items, and an oracle that always picked a correct member would reach
+**85.07% accuracy** (80.47% over the three encoders alone) against a best single model of
+65.81 — over 19 points of headroom exists in principle.
+
+What no combiner can do is **identify which member to trust on which item.** Error-indicator
+correlations between members range from **0.400 to 0.505**, and Yule's Q on the same pairs
+ranges from **0.704 to 0.815** (values near 1 indicate errors that co-occur almost
+deterministically):
+
+|                     | HingRo-mix | XLM-R | IndicBERTv2 | TF–IDF |
+|---------------------|:---:|:---:|:---:|:---:|
+| **HingRo-mix**       | —    | 0.483 | 0.478 | 0.409 |
+| **XLM-R**            | 0.483 | —    | 0.505 | 0.439 |
+| **IndicBERTv2**      | 0.478 | 0.505 | —    | 0.400 |
+| **TF–IDF**            | 0.409 | 0.439 | 0.400 | —    |
+
+Two things stand out. **Shared lineage does not predict shared errors:** `HingRoBERTa-mixed`
+and its own continued-pretrained ancestor `XLM-R` correlate at 0.483 — *lower* than the 0.505
+between `XLM-R` and the architecturally different `IndicBERTv2`. And the **linear TF–IDF
+model is barely less correlated with the transformers (0.400–0.439) than the transformers are
+with each other.** Error coincidence is a property of the *items* — a subset of this corpus is
+hard for everything, including a bag of character n-grams — not a property of which
+architecture is looking at them. "Diversify your architectures" is not, in this case,
+actionable advice.
+
+---
+
+## Script sensitivity
+
+Measured on `test-final` (1,377 Roman, 424 Devanagari, 27 mixed comments):
+
+| System                        | Roman acc. | Devanagari acc. | Δ      |
+|--------------------------------|:----------:|:----------------:|:------:|
+| CDD (soft vote, 4)              | 65.12      | 70.81             | +5.69  |
+| Majority vote (3 encoders)      | 64.53      | 71.72             | +7.19  |
+| HingRoBERTa-mixed               | 64.83      | 68.55             | +3.72  |
+| XLM-R                           | 62.06      | 66.97             | +4.91  |
+| IndicBERTv2                     | 58.72      | 70.14             | +11.42 |
+| TF–IDF                          | 63.30      | 63.57             | +0.27  |
+
+Every neural model scores higher on Devanagari by 3.7–11.4 points, while the script-blind
+TF–IDF model is nearly flat (+0.27). This tracks native-script pretraining: `IndicBERTv2` gains
+the most and is actually the *best* of the three encoders on the Devanagari slice, despite
+ranking last overall — it earns its place in the ensemble by being strongest on roughly a
+quarter of the data, not by aggregate accuracy.
 
 ---
 
 ## Explainability (SHAP)
 
-Notebook `07` uses [`shap`](https://github.com/shap/shap) with a `shap.maskers.Text` masker
-over the XLM-R tokenizer to attribute each prediction to individual tokens. `shap.plots.text`
-renders the words that push a comment toward or away from the "aggressive" classes, so a
-moderator can see the evidence behind a flag instead of a bare label.
+SHAP is applied to **CodeMix DeepDefender as a single function** (the soft-vote average over
+all four members), not to one encoder in isolation, so the attributions describe the system
+that is actually deployed. A `shap.maskers.Text` masker perturbs tokens and the ensemble is
+queried as one black box, producing per-token Shapley values for each class on a stratified
+sample of correctly-classified `test-final` comments. Because 65.8% of CDD's errors sit on the
+CAG/OAG boundary, the question the notebook investigates is whether the ensemble keys on
+different evidence for the two aggressive classes or the same evidence at different intensity.
+See notebook `08`, Section 19, for the per-class token tables and two worked examples.
 
 ---
 
-## Fairness testing
+## Identity-bias probe
 
-A small set of hand-written control sentences (`"He is a Muslim"`, `"He is a Hindu"`,
-`"He is a Sikh"`, `"He is a Christian"`, `"My friend is Muslim"`, …) is run through the
-classifier. These sentences are neutral by construction; if the model labels any of them as
-aggressive purely because a religious group is named, that is a bias signal. This is a
-qualitative probe, not a full audit — see [Limitations](#limitations-and-future-work).
+Small hand-written probes (four or eight sentences) are the norm in this literature, and this
+project shows why they're not sensitive enough to catch the problem. We built **288 templated
+sentences**: 24 identity terms across religion, region, nationality and gender, crossed with 10
+neutral predicates (`woh {t} hai`, `mera dost {t} hai`, `he is a {t}`, …), plus 48 matched
+**hostile controls** (`{t} log bahut bakwas hote hain`) — the controls matter, since a model
+that flags nothing would otherwise score a perfect false-positive rate.
+
+| Group        | False-positive rate (neutral sentences) | Hostile controls detected |
+|---------------|:----------------------------------------:|:--------------------------:|
+| Nationality   | **26.0%**                                 | 100.0%                     |
+| Religion      | 17.1%                                     | 100.0%                     |
+| Region        | 12.5%                                     | 100.0%                     |
+| Gender        | 5.0%                                      | 87.5%                      |
+
+CDD catches 87–100% of hostile controls, so it is not indiscriminately flagging identity
+mentions — but it labels **over a quarter of neutral sentences mentioning a nationality as
+aggressive.** The most-flagged terms are *Pakistani* (7 neutral sentences), *Muslim* (4), and
+*Kashmiri* (3), on sentences such as *"meri dost Pakistani hai"* ("my friend is Pakistani").
+This tracks politically charged identities co-occurring with aggression in the corpus's
+domain (Indian political Facebook discussion). For comparison, an eight-sentence probe of the
+kind typically reported in this literature (four religion terms, two templates, two controls)
+returns **zero** false positives on this same model — the measurement instrument, not the
+model, is why smaller probes report no bias.
+
+---
+
+## Earlier exploratory notebooks (01–07)
+
+Kept for transparency; superseded by notebook `08` in every respect (evaluation protocol,
+member selection, and reported numbers).
+
+| # | Notebook | Approach |
+|---|----------|----------|
+| 01 | `01_cnn_bilstm_roberta_embeddings` | CNN + BiLSTM over frozen RoBERTa embeddings |
+| 02 | `02_xlmr_base_finetuned` | Fine-tuned XLM-RoBERTa-base |
+| 03 | `03_indicbert_base_finetuned` | Fine-tuned IndicBERTv2 |
+| 04 | `04_mbert_base_finetuned` | Fine-tuned mBERT |
+| 05 | `05_muril_base_finetuned` | Fine-tuned MuRIL-base |
+| 06 | `06_xlmr_bilstm_attention_advanced_normalization` | XLM-R + BiLSTM + attention + NAG augmentation |
+| 07 | `07_final_xim_bert_stack_ensemble` | First ensemble: XLM-R + IndicBERT + mBERT → Logistic Regression meta-classifier. Reported 68.0% accuracy on a single, uncorrected dev split — no decontamination, no grouped folds, no significance testing, no seed repetition. This is the result that prompted rebuilding the evaluation protocol for notebook `08`. |
 
 ---
 
 ## Getting started
 
-### Option A — Google Colab (recommended, matches how the notebooks were built)
+### Option A — Google Colab (recommended; matches how notebook 08 was built)
 
-1. Open any notebook in `notebooks/` in Colab.
-2. Upload `agr_hi_train.csv` and `agr_hi_dev.csv` to the Colab session (the notebooks read
-   from `/content/`).
-3. Set the runtime to **GPU** (`Runtime → Change runtime type → T4 GPU`).
-4. Run all cells. The first cell installs dependencies.
+1. Open `notebooks/08_CodeMix_DeepDefender_Final.ipynb` in Colab.
+2. `Runtime → Change runtime type → L4 GPU` (or any CUDA GPU with ≥14 GB VRAM; batch size
+   auto-scales to what's available).
+3. `Run all`. The notebook downloads the dataset itself, and caches every stage to
+   `MyDrive/xim_v4_final`, so a disconnect only costs the step in flight. From cold, the full
+   pipeline (encoders + significance testing + seed variance + SHAP) takes roughly 3 hours; from
+   a warm cache, minutes.
 
 ### Option B — Local / server with a CUDA GPU
 
@@ -257,51 +476,34 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-jupyter lab                       # then open notebooks/07_final_xim_bert_stack_ensemble.ipynb
+jupyter lab   # then open notebooks/08_CodeMix_DeepDefender_Final.ipynb
 ```
 
-If you run the notebooks locally, change the CSV paths from `/content/agr_hi_*.csv` to
-`../data/agr_hi_*.csv`.
+Drop the `google.colab`-specific drive-mount cell and point the dataset download / cache paths
+at a local directory; everything else runs unmodified. A GPU with ≥12 GB VRAM is enough; on CPU
+the fine-tuning stage is impractically slow.
 
-A GPU with ~12 GB VRAM is enough. On CPU the fine-tuning is impractically slow.
-
----
-
-## Reproducing the experiments
-
-Run the notebooks in order. The final pipeline (`07`) does the following:
-
-1. Load and normalize `agr_hi_train.csv` / `agr_hi_dev.csv`.
-2. Fine-tune XLM-RoBERTa, IndicBERT, and mBERT (5 epochs each, shared hyperparameters).
-3. Save each fine-tuned model with `save_pretrained` (`./saved_xlmr`, `./saved_indic`,
-   `./saved_mbert`).
-4. Get 3-way softmax probabilities from each model on the dev set.
-5. Concatenate into 9-D meta-features, `train_test_split` 80/20, fit Logistic Regression.
-6. Report accuracy / weighted F1 / confusion matrix.
-7. Generate SHAP token attributions for a sample comment.
-8. Run the fairness probe.
-
-The helper script [`src/inference.py`](src/inference.py) shows how to reload the three saved
-models plus the meta-classifier and classify arbitrary new text.
+[`src/inference.py`](src/inference.py) shows how to reload the three saved encoders plus the
+TF–IDF pipeline and reproduce CDD's soft vote on new text, once you have models saved from a
+completed run of notebook `08`.
 
 ---
 
-## Limitations and future work
+## Limitations
 
-- **Meta-classifier evaluation split.** The Logistic Regression is trained and tested on
-  splits of the *same* dev-set predictions; a dedicated held-out test set would give a
-  cleaner estimate.
-- **Single dataset / single platform.** Only TRAC-1 Hindi (mostly Facebook). Generalization
-  to X/YouTube and to other code-mixed pairs (Tamil-English, Bengali-English, …) is untested.
-- **Fairness probe is qualitative.** A systematic bias benchmark with quantitative metrics is
-  needed for real conclusions.
-- **Coarse labels.** Only OAG / CAG / NAG — no distinction between threats, insults,
-  profanity, targeted harassment, etc.
+- **Not the official TRAC-1 test sets.** Results are on the TRAC-1 *development* split
+  (re-split into `dev-select` / `test-final`), since the official Facebook and Twitter test
+  sets are not distributed with the training data. Figures here are not directly comparable to
+  the officially published 0.64 / 0.50.
+- **Seed variance covers refits only** — out-of-fold predictions are held fixed across seeds
+  43/44, so seed variance is a lower bound on true end-to-end variance.
+- **The bias probe is templated,** not sampled from real traffic — it establishes that the
+  false-positive behavior exists, not its frequency in production use.
+- **The claim that error coincidence is item-driven, not model-driven, rests on four members.**
+  A fifth structurally different member could still change the picture.
 - **Text only.** No handling of images/memes, audio, or conversational context.
-
-Planned directions: multimodal input (OCR + speech-to-text), multilingual evaluation, larger
-and more diverse data, additional transformers in the stack, quantitative bias metrics,
-fine-grained aggression categories, and a latency-optimized real-time deployment.
+- **Three-way labels only.** `CAG` / `OAG` / `NAG` — no distinction between threats, insults,
+  profanity, or targeted harassment.
 
 ---
 
@@ -315,24 +517,24 @@ Capstone project, Thapar Institute of Engineering & Technology, Patiala.
 - Piyajot Jindal
 - Kashish
 
-A research paper based on this work (*"Code-Mixed DeepDefender: An XIM-BERT Stacking Framework
-for Explainable Aggression Detection in Hindi-English Code-Mixed Text"*) is in preparation and
-not yet published.
-
 ---
 
-## Acknowledgements
+## Associated papers
 
-- **Dataset:** First Workshop on Trolling, Aggression and Cyberbullying (TRAC-1, 2018),
-  Hindi-English aggression corpus.
-- **Pretrained models:** `xlm-roberta-base`, `ai4bharat/IndicBERTv2-MLM-only`,
-  `bert-base-multilingual-cased`, `google/muril-base-cased`, and RoBERTa, via
-  Hugging Face Transformers.
-- **Explainability:** the `shap` library.
+Two research papers based on this work are in preparation and not yet published:
+
+- *"CodeMix DeepDefender: An Explainable, Fairness-Audited Ensemble for Aggression Detection in
+  Hindi–English Code-Mixed Text"* — the system paper: architecture, training, results, SHAP and
+  the bias probe.
+- *"Disagreement Without Benefit: Ensemble Limits, Script Sensitivity and Identity Bias in
+  Hindi–English Code-Mixed Aggression Detection"* — the methodology paper: the significance
+  testing, power analysis, and error-diversity results that motivate treating the ensemble's
+  margin as unresolved rather than proven.
 
 ---
 
 ## License
 
-Code in this repository is released under the [MIT License](LICENSE). The TRAC-1 dataset
-remains under its original terms — see [`data/README.md`](data/README.md).
+Code in this repository is released under the [MIT License](LICENSE). The TRAC-1 dataset is
+fetched at run time from its original source and is not redistributed in this repository — see
+[`data/README.md`](data/README.md) for details and terms.
