@@ -1,0 +1,176 @@
+CODEMIX DEEPDEFENDER v2 — DATA RECORD
+=====================================
+What data we combined, what we train on, what we test on, and how big each part is.
+Used by notebooks/09_CDD_v2_Extended_Data.ipynb. Every number below was produced by that
+notebook's own data cells (seed 42) on 2026-11-30; the notebook prints the same tables when it runs.
+
+Labels (3 classes):  CAG = Covertly Aggressive   NAG = Non-Aggressive   OAG = Overtly Aggressive
+
+
+1. THE DECISION IN ONE PARAGRAPH
+--------------------------------
+All training data is COMBINED INTO ONE TRAINING SET: TRAC-1 train + every external real row that is
+not held out for testing + the synthetic rows. We do NOT train separate models per dataset. Rows are
+weighted by how trustworthy their label is (section 5). Testing is done ONLY on real, human-labelled
+comments that no training row and no design decision has touched: four test sets, ~5,000 comments
+in total. Two small "decision sets" are used for every choice we make (which combiner, which
+thresholds), so the test sets stay untouched until the final scoring.
+
+
+2. WHERE EVERY ROW GOES
+-----------------------
+Input files (all in Datasets/):
+
+  File                         Rows     Goes to
+  ---------------------------  -------  ------------------------------------------------------------
+  agr_hi_train.csv  (TRAC-1)   12,000   -> 11,693 after cleaning -> combined TRAIN (minus 53 dupes, see 6)
+  agr_hi_dev.csv    (TRAC-1)    3,001   -> 2,829 after cleaning -> dev_select (1,001) + test_final (1,828)
+  hinglish_external.csv        25,518   -> fb_gold, tw_gold, trac2_test, dev_trac2, 139 excluded, rest TRAIN
+  hinglish_external_2.csv      17,757   -> TRAIN
+  hinglish_synthetic.csv       14,000   -> TRAIN (weight 0.3)
+  hinglish_synthetic_2.csv      4,000   -> TRAIN (weight 0.3)
+
+How a row's role is decided (from its id in the external files):
+  trac1_hi_fb_gold_*      -> fb_gold      official TRAC-1 Hindi TEST set, Facebook  (test only)
+  trac1_hi_tw_gold_*      -> tw_gold      official TRAC-1 Hindi TEST set, Twitter   (test only)
+  trac2_hin_test_*        -> trac2_test   official TRAC-2 Hindi TEST set, YouTube   (test only)
+  trac2_hin_dev_*         -> dev_trac2    TRAC-2 dev, used as a decision set
+  trac1_en_(fb|tw)_gold_* -> excluded     official TRAC-1 English test rows (139): never trained on,
+                                          too few to report
+  everything else         -> TRAIN
+
+TRAC-1 dev is split EXACTLY as in notebook 08 (v1), so v1 and v2 numbers on test_final are directly
+comparable: same 1,828 comments, same order (checked: train 11,693 / dev_select 1,001 /
+test_final 1,828 = identical to v1).
+
+
+3. SIZE AND CLASS DISTRIBUTION OF EVERY SPLIT
+---------------------------------------------
+  Split            Role                     CAG             NAG             OAG             Total
+  ---------------  -----------------------  --------------  --------------  --------------  ------
+  train            training (combined)      25,725 (38.9%)  15,560 (23.5%)  24,880 (37.6%)  66,165
+  val              epoch selection only        828 (32.7%)     713 (28.1%)     994 (39.2%)   2,535
+  dev_select       decision set (TRAC-1 FB)    415 (41.5%)     170 (17.0%)     416 (41.6%)   1,001
+  dev_trac2        decision set (TRAC-2 YT)    207 (23.3%)     491 (55.2%)     192 (21.6%)     890
+  test_final       TEST  TRAC-1 FB (v1 set)    759 (41.5%)     311 (17.0%)     758 (41.5%)   1,828
+  fb_gold          TEST  TRAC-1 official FB    393 (44.0%)     155 (17.4%)     345 (38.6%)     893
+  tw_gold          TEST  TRAC-1 official TW    375 (32.4%)     330 (28.5%)     453 (39.1%)   1,158
+  trac2_test       TEST  TRAC-2 official YT    187 (16.8%)     294 (26.5%)     629 (56.7%)   1,110
+  ---------------  -----------------------  --------------  --------------  --------------  ------
+  decision sets    dev_select + dev_trac2      622 (32.9%)     661 (35.0%)     608 (32.2%)   1,891
+  pooled TEST      the 4 test sets           1,714 (34.4%)   1,090 (21.8%)   2,185 (43.8%)   4,989
+
+Share of the 75,580 rows that are used anywhere:
+  train 87.5%  |  val 3.4%  |  decision sets 2.5%  |  tests 6.6%
+  (plus 78 training rows dropped as duplicates of evaluation data, and 139 excluded English test rows)
+
+Why these test sets:
+  * test_final  -> same set as v1, the direct "did v2 beat v1?" comparison (v1 CDD: 66.92 weighted F1).
+  * fb_gold / tw_gold -> the official TRAC-1 test sets, so we can compare with the 2018 shared task
+    (best weighted F1: 0.64 Facebook, 0.50 Twitter). Caveat: the dataset builder kept only Hinglish rows
+    with >= 3 words, so these are 893 of 970 FB rows and 1,158 of 1,194 TW rows, not the exact sets.
+  * trac2_test -> a different platform (YouTube) and annotation year: tests out-of-domain behaviour.
+  * pooled      -> ~5k comments, 2.7x v1's test set. v1's main limitation was too little test data to
+    prove small differences (it needed ~20k); pooling gives the significance tests far more power.
+
+
+4. WHAT IS INSIDE THE COMBINED TRAINING SET (66,165 rows)
+---------------------------------------------------------
+By label quality:
+  Quality     Meaning                                     Rows    CAG     NAG     OAG     Share  Weight
+  ----------  ------------------------------------------  ------  ------  ------  ------  -----  ------
+  trac1       TRAC-1 train (Facebook, human, TRAC labels) 11,073   4,499   2,017   4,557  16.7%   1.0
+  direct      external, human, already in TRAC labels     13,413   3,254   1,897   8,262  20.3%   1.0
+  mapped      external, human, label converted to TRAC    23,679   7,972   9,646   6,061  35.8%   0.5
+  synthetic   template-generated                          18,000  10,000   2,000   6,000  27.2%   0.3
+  ----------  ------------------------------------------  ------  ------  ------  ------  -----
+  total                                                    66,165  25,725  15,560  24,880
+
+  Real (non-synthetic) rows: 48,165.  "Effective" size after weights: 41,726 rows, of which
+  trac1 26.5% | direct 32.1% | mapped 28.4% | synthetic 12.9%.
+
+By source:
+  Source                       Quality    Rows    CAG     NAG     OAG
+  ---------------------------  ---------  ------  ------  ------  ------
+  synthetic (rounds 1+2)       synthetic  18,000  10,000   2,000   6,000
+  trac1_train (TRAC-1)         trac1      11,073   4,499   2,017   4,557
+  comma (ComMA v0.2)           direct      7,849   1,194       0   6,655
+  mananjen_sarcasm             mapped      5,922   2,626   2,663     633
+  swami_sarcasm                mapped      4,755     446   4,103     206
+  thar_religion (THAR)         mapped      4,122   3,903       0     219
+  bohra_hate                   mapped      4,057       0   2,542   1,515
+  trac2_hin (TRAC-2 train)     direct      3,394     759   1,835     800
+  bullyexplain                 mapped      3,009     997       0   2,012
+  hot (HOT tweets)             mapped      1,814       0     338   1,476
+  kumar2018_aggression         direct      1,132     786       0     346
+  opius_codemixed_aggression   direct        770     371       0     399
+  trac1_en_hinglish            direct        268     144      62      62
+  (counts are the training part only; the val slice took ~5% of the real rows)
+
+By script (share of Devanagari letters per comment):
+  train      Roman 61,464 (92.9%) | Devanagari 4,029 (6.1%) | mixed 672 (1.0%)
+  test_final Roman 1,376 | Devanagari 442 | mixed 10
+  fb_gold    Roman 639   | Devanagari 243 | mixed 11
+  tw_gold    Roman 453   | Devanagari 574 | mixed 131   <- the most Devanagari-heavy test set
+  trac2_test Roman 1,065 | Devanagari 41  | mixed 4
+  Note: training is far more Roman than TRAC-1 was (v1 train: 24% Devanagari). Watch the per-script
+  accuracy columns in the results for a drop on Devanagari text.
+
+
+5. HOW THE ROWS ARE WEIGHTED DURING TRAINING
+-------------------------------------------
+Each row's loss is multiplied by   w = quality_weight x class_balance_weight
+  quality_weight : trac1 1.0, direct 1.0, mapped 0.5, synthetic 0.3   (section 4)
+  class_balance  : computed on the quality-weighted class totals (CAG 14,739 / NAG 9,337 / OAG 17,650)
+                   so that each class contributes equally to the loss overall.
+Why: mapped labels (e.g. "sarcastic -> CAG", "hate -> OAG") are noisier than human TRAC labels, and
+synthetic sentences are cleaner and more formulaic than real comments. They add coverage without being
+allowed to dominate.
+
+
+6. CLEANING AND DECONTAMINATION (what was removed, and why)
+-----------------------------------------------------------
+Normalisation (same as v1): lowercase, remove URLs and @mentions, drop "#", collapse whitespace.
+
+Steps, in order:
+  a. TRAC-1 exactly as v1: drop duplicate (text, label) pairs; drop 131 dev comments that also occur in
+     train; split dev into dev_select / test_final (grouped on text).
+  b. Evaluation sets made disjoint from each other (priority: test_final > dev_select > fb_gold >
+     tw_gold > trac2_test > dev_trac2). Removed: 0 (they were already disjoint).
+  c. Exact-duplicate removal: any training row whose loose key (normalised text, punctuation/emoji
+     removed, elongations squeezed: "bakwaaaas" -> "bakwaas") equals an evaluation or probe sentence.
+     Removed: 11 TRAC-1 train rows, 1 external row.
+  d. Near-duplicate removal: any training row with character 3-5-gram cosine similarity >= 0.90 to any
+     evaluation sentence or fairness/robustness probe sentence. Removed: 42 TRAC-1 train rows,
+     24 external rows (23 direct, 1 mapped), 0 synthetic.
+     (Removing probe look-alikes keeps the fairness results honest: the model cannot simply have
+     memorised the probe sentences.)
+  e. val is drawn from REAL training rows only (grouped, stratified, 5%), so near-identical comments
+     never sit on both sides of train/val, and synthetic text never influences epoch selection.
+
+Total removed from training: 78 rows. Fingerprint of the evaluation sets: 5e6826c0af (the notebook
+prints this; the same value in a later session means identical splits).
+
+
+7. WHAT EACH SET IS ALLOWED TO INFLUENCE
+---------------------------------------
+  train          -> model weights
+  val            -> which epoch to keep (early stopping). Nothing else.
+  decision sets  -> combiner choice (5-fold CV), temperatures/weights, hierarchical thresholds,
+                    "best single member", and any other choice.
+  test sets      -> NOTHING. Scored once, after every choice is fixed. Significance tests
+                    (McNemar + bootstrap, Holm-corrected) were declared in the notebook's config cell
+                    before any test result existed.
+
+
+8. HOW TO REPRODUCE / CHANGE
+----------------------------
+  * Notebook 09 downloads these files from GitHub and rebuilds every split above deterministically
+    (seed 42); the splits are frozen in MyDrive/cdd_v2/splits_v2.pkl after the first run.
+  * Optional switches in the notebook's config cell:
+      RUN_V1_REPLICA=True  also trains the encoders on TRAC-1 rows only, for a paired
+                           "combined data vs TRAC-only data" comparison (~40 extra min on a T4).
+      TWO_STAGE=True       after combined training, a short extra fine-tune on TRAC-1 train only.
+      SOURCE_WEIGHT        change the quality weights of section 5.
+  * Data sources, licences and label-mapping rules: Datasets/README.md and, in full detail,
+    docs/NEW_DATASETS.md of the companion repo YashKumarSharma646/DeepDefender.

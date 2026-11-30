@@ -19,6 +19,14 @@ one of `NAG` / `CAG` / `OAG`. The `*_metadata.csv` side files have a header row.
 
 Row counts, label counts and id/metadata alignment were verified on 2026-11-30.
 
+**How these files are combined into one training set, and which real comments are held out for
+testing (with every split's size and class distribution), is recorded in
+[`DATA_SPLITS.txt`](DATA_SPLITS.txt).**
+
+`probes/` holds the fairness (40) and robustness (55) probe sentences, copied from the companion
+repository. Notebook 09 uses them for the fairness and robustness checks, and removes any training row
+that near-duplicates them.
+
 ## Provenance (`*_metadata.csv`)
 
 - `hinglish_external*_metadata.csv`: `id, source, original_label, label_method, script, license`
