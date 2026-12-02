@@ -1,0 +1,15 @@
+system,perturbation,acc_%,consistency_%
+CDD-v2,none,64.5,100.0
+CDD-v2,elongation,64.67,94.83
+CDD-v2,vowel_drop,61.33,90.0
+CDD-v2,typo,62.83,88.67
+CDD-v2,filler,64.0,92.17
+CDD-v2,script_swap,64.83,98.17
+CDD-v2,fork cases (55),,92.0
+HingRoBERTa-mixed [ALL],none,61.5,100.0
+HingRoBERTa-mixed [ALL],elongation,61.33,93.0
+HingRoBERTa-mixed [ALL],vowel_drop,60.17,87.0
+HingRoBERTa-mixed [ALL],typo,62.0,86.67
+HingRoBERTa-mixed [ALL],filler,61.5,91.17
+HingRoBERTa-mixed [ALL],script_swap,61.5,98.17
+HingRoBERTa-mixed [ALL],fork cases (55),,88.0

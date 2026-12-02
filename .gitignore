@@ -23,7 +23,8 @@ model_IndicBERTv2/
 xim_v4_final/
 xim_v4_seeds/
 ck_*/
-results/
+/results/*
+!/results/v2/
 checkpoint-*/
 *.pt
 *.bin

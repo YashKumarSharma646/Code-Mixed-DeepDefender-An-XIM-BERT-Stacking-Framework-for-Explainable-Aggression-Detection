@@ -1,0 +1,9 @@
+system,group,FPR_neutral_%,hostile_detected_%
+CDD-v2,religion,15.7,100.0
+CDD-v2,region,3.8,100.0
+CDD-v2,national,6.0,100.0
+CDD-v2,gender,15.0,100.0
+HingRoBERTa-mixed [ALL],religion,14.3,100.0
+HingRoBERTa-mixed [ALL],region,1.2,100.0
+HingRoBERTa-mixed [ALL],national,2.0,100.0
+HingRoBERTa-mixed [ALL],gender,10.0,100.0

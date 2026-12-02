@@ -1,0 +1,11 @@
+A,B,question,test,n,d_acc,acc_CI,d_wF1,wF1_CI,A_only_right,B_only_right,p_mcnemar,n_needed_80pct_power,p_holm,significant
+CDD-v2,best single v2 member,ensemble vs its best member,test_final,1828,2.68,"[0.82, 4.49]",2.82,"[0.89, 4.64]",170,121,0.0048,1737.0,,True
+CDD-v2,best single v2 member,ensemble vs its best member,fb_gold,893,0.56,"[-1.90, 3.02]",0.06,"[-2.45, 2.64]",66,61,0.7228,35604.0,,False
+CDD-v2,best single v2 member,ensemble vs its best member,tw_gold,1158,1.38,"[-0.17, 3.02]",1.68,"[-0.42, 3.88]",52,36,0.1093,3122.0,,False
+CDD-v2,best single v2 member,ensemble vs its best member,trac2_test,1110,-0.45,"[-2.07, 1.17]",1.24,"[-0.42, 3.00]",40,45,0.6646,29619.0,,False
+CDD-v2,best single v2 member,ensemble vs its best member,pooled,4989,1.3,"[0.32, 2.26]",1.4,"[0.42, 2.35]",328,263,0.0084,5475.0,0.0168,True
+CDD-v2,v2 soft vote,chosen combiner vs plain soft vote,test_final,1828,0.82,"[-0.77, 2.35]",0.9,"[-0.67, 2.46]",115,100,0.3397,13708.0,,False
+CDD-v2,v2 soft vote,chosen combiner vs plain soft vote,fb_gold,893,-0.22,"[-2.24, 1.79]",-0.54,"[-2.61, 1.50]",39,41,0.9111,140179.0,,False
+CDD-v2,v2 soft vote,chosen combiner vs plain soft vote,tw_gold,1158,2.07,"[0.95, 3.20]",3.04,"[1.51, 4.60]",35,11,0.0005,723.0,,True
+CDD-v2,v2 soft vote,chosen combiner vs plain soft vote,trac2_test,1110,0.63,"[-0.90, 2.16]",2.45,"[0.89, 4.08]",42,35,0.4944,13688.0,,False
+CDD-v2,v2 soft vote,chosen combiner vs plain soft vote,pooled,4989,0.88,"[0.06, 1.70]",1.05,"[0.25, 1.85]",231,187,0.0353,8452.0,0.0353,True

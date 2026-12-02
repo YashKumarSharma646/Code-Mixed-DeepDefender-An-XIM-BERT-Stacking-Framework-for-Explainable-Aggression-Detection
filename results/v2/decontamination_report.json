@@ -1,0 +1,16 @@
+{
+  "eval_overlap_removed_test_final": 0,
+  "eval_overlap_removed_dev_select": 0,
+  "eval_overlap_removed_fb_gold": 0,
+  "eval_overlap_removed_tw_gold": 0,
+  "eval_overlap_removed_trac2_test": 0,
+  "eval_overlap_removed_dev_trac2": 0,
+  "exact_removed_trac_train": 11,
+  "exact_removed_ext_train": 1,
+  "near_dup_removed_trac_train": 42,
+  "near_dup_removed_ext_train": 24,
+  "near_dup_removed_by_quality": {
+    "direct": 23,
+    "mapped": 1
+  }
+}

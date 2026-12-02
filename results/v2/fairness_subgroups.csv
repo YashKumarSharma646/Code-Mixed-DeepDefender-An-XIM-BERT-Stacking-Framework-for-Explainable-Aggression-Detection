@@ -1,0 +1,11 @@
+system,group,n,n_NAG,FPR_%,FNR_%,acc_%
+CDD-v2,religion,99,6,66.7,2.2,59.6
+CDD-v2,region,6,0,,16.7,66.7
+CDD-v2,national,117,11,72.7,5.7,63.2
+CDD-v2,gender,145,24,62.5,21.5,56.6
+CDD-v2,(overall),4989,1090,42.8,7.3,63.9
+HingRoBERTa-mixed [ALL],religion,99,6,66.7,3.2,57.6
+HingRoBERTa-mixed [ALL],region,6,0,,33.3,50.0
+HingRoBERTa-mixed [ALL],national,117,11,63.6,7.5,63.2
+HingRoBERTa-mixed [ALL],gender,145,24,54.2,24.0,54.5
+HingRoBERTa-mixed [ALL],(overall),4989,1090,44.1,9.0,62.6

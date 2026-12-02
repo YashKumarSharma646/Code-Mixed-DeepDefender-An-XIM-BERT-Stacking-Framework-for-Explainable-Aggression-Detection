@@ -1,0 +1,614 @@
+{
+  "version": "cdd_v2",
+  "tag": "with_seeds",
+  "gpu": "Tesla T4",
+  "precision": "fp16",
+  "config": {
+    "QUICK": false,
+    "SEED": 42,
+    "SEEDS_EXTRA": [
+      43,
+      44
+    ],
+    "RUN_SEEDS": true,
+    "RUN_V1_REPLICA": false,
+    "MAX_LEN": 128,
+    "BATCH": 32,
+    "EVAL_BATCH": 128,
+    "EPOCHS": 3,
+    "LR": 2e-05,
+    "PATIENCE": 2,
+    "TWO_STAGE": false,
+    "S2_EPOCHS": 2,
+    "S2_LR": 1e-05,
+    "TRAC_EPOCHS": 5,
+    "TRAC_LR": 2e-05,
+    "HEAD_LR_MULT": 5.0,
+    "LLRD": 0.9,
+    "WEIGHT_DECAY": 0.01,
+    "WARMUP": 0.06,
+    "LABEL_SMOOTHING": 0.05,
+    "RDROP_ALPHA": 0.5,
+    "EMA_DECAY": 0.999,
+    "VAL_FRAC": 0.05,
+    "N_DEV_SELECT": 1000,
+    "NEAR_DUP_COS": 0.9,
+    "SOURCE_WEIGHT": {
+      "trac1": 1.0,
+      "direct": 1.0,
+      "mapped": 0.5,
+      "synthetic": 0.3
+    },
+    "SHAP_PER_CLASS": 15,
+    "SHAP_ERRORS": 15,
+    "SHAP_MAX_EVALS": 300,
+    "IG_STEPS": 32,
+    "IG_EXAMPLES": 60,
+    "ROBUST_N": 600,
+    "N_BOOT": 5000
+  },
+  "encoders": {
+    "HingRoBERTa-mixed": "l3cube-pune/hing-roberta-mixed",
+    "XLM-R": "xlm-roberta-base",
+    "IndicBERTv2": "ai4bharat/IndicBERTv2-MLM-only"
+  },
+  "classes": [
+    "CAG",
+    "NAG",
+    "OAG"
+  ],
+  "quick": false,
+  "v1_identical_splits": true,
+  "eval_sizes": {
+    "test_final": 1828,
+    "dev_select": 1001,
+    "fb_gold": 893,
+    "tw_gold": 1158,
+    "trac2_test": 1110,
+    "dev_trac2": 890
+  },
+  "split_sizes": {
+    "train (combined)": {
+      "CAG": 25748,
+      "NAG": 15558,
+      "OAG": 24859,
+      "total": 66165
+    },
+    "val": {
+      "CAG": 805,
+      "NAG": 715,
+      "OAG": 1015,
+      "total": 2535
+    },
+    "test_final": {
+      "CAG": 759,
+      "NAG": 311,
+      "OAG": 758,
+      "total": 1828
+    },
+    "dev_select": {
+      "CAG": 415,
+      "NAG": 170,
+      "OAG": 416,
+      "total": 1001
+    },
+    "fb_gold": {
+      "CAG": 393,
+      "NAG": 155,
+      "OAG": 345,
+      "total": 893
+    },
+    "tw_gold": {
+      "CAG": 375,
+      "NAG": 330,
+      "OAG": 453,
+      "total": 1158
+    },
+    "trac2_test": {
+      "CAG": 187,
+      "NAG": 294,
+      "OAG": 629,
+      "total": 1110
+    },
+    "dev_trac2": {
+      "CAG": 207,
+      "NAG": 491,
+      "OAG": 192,
+      "total": 890
+    }
+  },
+  "decontamination": {
+    "eval_overlap_removed_test_final": 0,
+    "eval_overlap_removed_dev_select": 0,
+    "eval_overlap_removed_fb_gold": 0,
+    "eval_overlap_removed_tw_gold": 0,
+    "eval_overlap_removed_trac2_test": 0,
+    "eval_overlap_removed_dev_trac2": 0,
+    "exact_removed_trac_train": 11,
+    "exact_removed_ext_train": 1,
+    "near_dup_removed_trac_train": 42,
+    "near_dup_removed_ext_train": 24,
+    "near_dup_removed_by_quality": {
+      "direct": 23,
+      "mapped": 1
+    }
+  },
+  "training_data": "combined: TRAC-1 train + all external (direct + mapped) + synthetic, quality-weighted",
+  "two_stage": false,
+  "combiner": "stacking",
+  "best_single_v2": "HingRoBERTa-mixed__ALL__s42",
+  "results_wF1": [
+    {
+      "system": "CDD-v2",
+      "test_final": 65.17,
+      "fb_gold": 68.03,
+      "tw_gold": 44.1,
+      "trac2_test": 74.88,
+      "pooled": 64.59,
+      "pooled mF1": 63.9
+    },
+    {
+      "system": "v2 stacking",
+      "test_final": 65.17,
+      "fb_gold": 68.03,
+      "tw_gold": 44.1,
+      "trac2_test": 74.88,
+      "pooled": 64.59,
+      "pooled mF1": 63.9
+    },
+    {
+      "system": "v2 weighted",
+      "test_final": 63.92,
+      "fb_gold": 69.43,
+      "tw_gold": 41.78,
+      "trac2_test": 73.49,
+      "pooled": 63.91,
+      "pooled mF1": 62.88
+    },
+    {
+      "system": "v2 soft vote",
+      "test_final": 64.27,
+      "fb_gold": 68.57,
+      "tw_gold": 41.06,
+      "trac2_test": 72.43,
+      "pooled": 63.53,
+      "pooled mF1": 62.55
+    },
+    {
+      "system": "v2 hierarchical",
+      "test_final": 64.58,
+      "fb_gold": 66.96,
+      "tw_gold": 39.42,
+      "trac2_test": 74.93,
+      "pooled": 63.5,
+      "pooled mF1": 62.57
+    },
+    {
+      "system": "best single v2 member",
+      "test_final": 62.35,
+      "fb_gold": 67.97,
+      "tw_gold": 42.42,
+      "trac2_test": 73.65,
+      "pooled": 63.19,
+      "pooled mF1": 62.11
+    },
+    {
+      "system": "HingRoBERTa-mixed [ALL]",
+      "test_final": 62.35,
+      "fb_gold": 67.97,
+      "tw_gold": 42.42,
+      "trac2_test": 73.65,
+      "pooled": 63.19,
+      "pooled mF1": 62.11
+    },
+    {
+      "system": "v2 majority vote",
+      "test_final": 63.83,
+      "fb_gold": 67.93,
+      "tw_gold": 40.8,
+      "trac2_test": 71.86,
+      "pooled": 63.14,
+      "pooled mF1": 62.17
+    },
+    {
+      "system": "IndicBERTv2 [ALL]",
+      "test_final": 59.81,
+      "fb_gold": 64.81,
+      "tw_gold": 45.42,
+      "trac2_test": 68.29,
+      "pooled": 60.73,
+      "pooled mF1": 60.03
+    },
+    {
+      "system": "XLM-R [ALL]",
+      "test_final": 61.19,
+      "fb_gold": 63.75,
+      "tw_gold": 39.95,
+      "trac2_test": 68.84,
+      "pooled": 60.24,
+      "pooled mF1": 59.05
+    },
+    {
+      "system": "TF-IDF [ALL]",
+      "test_final": 61.15,
+      "fb_gold": 62.38,
+      "tw_gold": 35.0,
+      "trac2_test": 69.29,
+      "pooled": 59.5,
+      "pooled mF1": 57.99
+    }
+  ],
+  "significance": [
+    {
+      "A": "CDD-v2",
+      "B": "best single v2 member",
+      "question": "ensemble vs its best member",
+      "test": "test_final",
+      "n": 1828,
+      "d_acc": 2.68,
+      "acc_CI": "[0.82, 4.49]",
+      "d_wF1": 2.82,
+      "wF1_CI": "[0.89, 4.64]",
+      "A_only_right": 170,
+      "B_only_right": 121,
+      "p_mcnemar": 0.0048,
+      "n_needed_80pct_power": 1737.0,
+      "p_holm": NaN,
+      "significant": true
+    },
+    {
+      "A": "CDD-v2",
+      "B": "best single v2 member",
+      "question": "ensemble vs its best member",
+      "test": "fb_gold",
+      "n": 893,
+      "d_acc": 0.56,
+      "acc_CI": "[-1.90, 3.02]",
+      "d_wF1": 0.06,
+      "wF1_CI": "[-2.45, 2.64]",
+      "A_only_right": 66,
+      "B_only_right": 61,
+      "p_mcnemar": 0.7228,
+      "n_needed_80pct_power": 35604.0,
+      "p_holm": NaN,
+      "significant": false
+    },
+    {
+      "A": "CDD-v2",
+      "B": "best single v2 member",
+      "question": "ensemble vs its best member",
+      "test": "tw_gold",
+      "n": 1158,
+      "d_acc": 1.38,
+      "acc_CI": "[-0.17, 3.02]",
+      "d_wF1": 1.68,
+      "wF1_CI": "[-0.42, 3.88]",
+      "A_only_right": 52,
+      "B_only_right": 36,
+      "p_mcnemar": 0.1093,
+      "n_needed_80pct_power": 3122.0,
+      "p_holm": NaN,
+      "significant": false
+    },
+    {
+      "A": "CDD-v2",
+      "B": "best single v2 member",
+      "question": "ensemble vs its best member",
+      "test": "trac2_test",
+      "n": 1110,
+      "d_acc": -0.45,
+      "acc_CI": "[-2.07, 1.17]",
+      "d_wF1": 1.24,
+      "wF1_CI": "[-0.42, 3.00]",
+      "A_only_right": 40,
+      "B_only_right": 45,
+      "p_mcnemar": 0.6646,
+      "n_needed_80pct_power": 29619.0,
+      "p_holm": NaN,
+      "significant": false
+    },
+    {
+      "A": "CDD-v2",
+      "B": "best single v2 member",
+      "question": "ensemble vs its best member",
+      "test": "pooled",
+      "n": 4989,
+      "d_acc": 1.3,
+      "acc_CI": "[0.32, 2.26]",
+      "d_wF1": 1.4,
+      "wF1_CI": "[0.42, 2.35]",
+      "A_only_right": 328,
+      "B_only_right": 263,
+      "p_mcnemar": 0.0084,
+      "n_needed_80pct_power": 5475.0,
+      "p_holm": 0.0168,
+      "significant": true
+    },
+    {
+      "A": "CDD-v2",
+      "B": "v2 soft vote",
+      "question": "chosen combiner vs plain soft vote",
+      "test": "test_final",
+      "n": 1828,
+      "d_acc": 0.82,
+      "acc_CI": "[-0.77, 2.35]",
+      "d_wF1": 0.9,
+      "wF1_CI": "[-0.67, 2.46]",
+      "A_only_right": 115,
+      "B_only_right": 100,
+      "p_mcnemar": 0.3397,
+      "n_needed_80pct_power": 13708.0,
+      "p_holm": NaN,
+      "significant": false
+    },
+    {
+      "A": "CDD-v2",
+      "B": "v2 soft vote",
+      "question": "chosen combiner vs plain soft vote",
+      "test": "fb_gold",
+      "n": 893,
+      "d_acc": -0.22,
+      "acc_CI": "[-2.24, 1.79]",
+      "d_wF1": -0.54,
+      "wF1_CI": "[-2.61, 1.50]",
+      "A_only_right": 39,
+      "B_only_right": 41,
+      "p_mcnemar": 0.9111,
+      "n_needed_80pct_power": 140179.0,
+      "p_holm": NaN,
+      "significant": false
+    },
+    {
+      "A": "CDD-v2",
+      "B": "v2 soft vote",
+      "question": "chosen combiner vs plain soft vote",
+      "test": "tw_gold",
+      "n": 1158,
+      "d_acc": 2.07,
+      "acc_CI": "[0.95, 3.20]",
+      "d_wF1": 3.04,
+      "wF1_CI": "[1.51, 4.60]",
+      "A_only_right": 35,
+      "B_only_right": 11,
+      "p_mcnemar": 0.0005,
+      "n_needed_80pct_power": 723.0,
+      "p_holm": NaN,
+      "significant": true
+    },
+    {
+      "A": "CDD-v2",
+      "B": "v2 soft vote",
+      "question": "chosen combiner vs plain soft vote",
+      "test": "trac2_test",
+      "n": 1110,
+      "d_acc": 0.63,
+      "acc_CI": "[-0.90, 2.16]",
+      "d_wF1": 2.45,
+      "wF1_CI": "[0.89, 4.08]",
+      "A_only_right": 42,
+      "B_only_right": 35,
+      "p_mcnemar": 0.4944,
+      "n_needed_80pct_power": 13688.0,
+      "p_holm": NaN,
+      "significant": false
+    },
+    {
+      "A": "CDD-v2",
+      "B": "v2 soft vote",
+      "question": "chosen combiner vs plain soft vote",
+      "test": "pooled",
+      "n": 4989,
+      "d_acc": 0.88,
+      "acc_CI": "[0.06, 1.70]",
+      "d_wF1": 1.05,
+      "wF1_CI": "[0.25, 1.85]",
+      "A_only_right": 231,
+      "B_only_right": 187,
+      "p_mcnemar": 0.0353,
+      "n_needed_80pct_power": 8452.0,
+      "p_holm": 0.0353,
+      "significant": true
+    }
+  ],
+  "v1_vs_v2": {
+    "v1_CDD_wF1": 66.64767049052047,
+    "v2_CDD_wF1": 65.16839579319591,
+    "d_acc": -1.5317286652078876,
+    "acc_CI": [
+      -3.5010940919037115,
+      0.3829321663019747
+    ],
+    "d_wF1_CI": [
+      -3.416720841738548,
+      0.46833143510674885
+    ],
+    "v2_only_right": 153,
+    "v1_only_right": 181,
+    "p_mcnemar": 0.13945865704744892
+  },
+  "diversity": {
+    "v2": {
+      "mean_corr": 0.5594852932450999,
+      "oracle": 79.15413910603327
+    }
+  },
+  "state": {
+    "v2_members": [
+      "HingRoBERTa-mixed__ALL__s42",
+      "XLM-R__ALL__s42",
+      "IndicBERTv2__ALL__s42",
+      "TF-IDF__ALL"
+    ],
+    "v1_members": [],
+    "combiner": "stacking"
+  },
+  "faith": {
+    "n": 60,
+    "comprehensiveness_top20pct": 0.25871564102963346,
+    "random_same_k": 0.04676367991831629,
+    "ratio": 5.532405522438373,
+    "wilcoxon_p": 8.839562988363797e-11
+  },
+  "seed_agg": [
+    {
+      "system": "CDD-v2",
+      "test": "fb_gold",
+      "mean": 68.23,
+      "std": 0.38,
+      "min": 68.0,
+      "max": 68.67
+    },
+    {
+      "system": "CDD-v2",
+      "test": "pooled",
+      "mean": 64.73,
+      "std": 0.17,
+      "min": 64.59,
+      "max": 64.92
+    },
+    {
+      "system": "CDD-v2",
+      "test": "test_final",
+      "mean": 64.94,
+      "std": 0.65,
+      "min": 64.2,
+      "max": 65.45
+    },
+    {
+      "system": "CDD-v2",
+      "test": "trac2_test",
+      "mean": 74.88,
+      "std": 0.4,
+      "min": 74.48,
+      "max": 75.28
+    },
+    {
+      "system": "CDD-v2",
+      "test": "tw_gold",
+      "mean": 45.38,
+      "std": 1.71,
+      "min": 44.1,
+      "max": 47.32
+    },
+    {
+      "system": "HingRoBERTa-mixed [ALL]",
+      "test": "fb_gold",
+      "mean": 68.13,
+      "std": 0.25,
+      "min": 67.97,
+      "max": 68.42
+    },
+    {
+      "system": "HingRoBERTa-mixed [ALL]",
+      "test": "pooled",
+      "mean": 63.5,
+      "std": 0.46,
+      "min": 63.19,
+      "max": 64.03
+    },
+    {
+      "system": "HingRoBERTa-mixed [ALL]",
+      "test": "test_final",
+      "mean": 63.06,
+      "std": 0.68,
+      "min": 62.35,
+      "max": 63.7
+    },
+    {
+      "system": "HingRoBERTa-mixed [ALL]",
+      "test": "trac2_test",
+      "mean": 73.42,
+      "std": 0.28,
+      "min": 73.11,
+      "max": 73.65
+    },
+    {
+      "system": "HingRoBERTa-mixed [ALL]",
+      "test": "tw_gold",
+      "mean": 43.04,
+      "std": 1.71,
+      "min": 41.72,
+      "max": 44.97
+    },
+    {
+      "system": "best single v2 member",
+      "test": "fb_gold",
+      "mean": 68.13,
+      "std": 0.25,
+      "min": 67.97,
+      "max": 68.42
+    },
+    {
+      "system": "best single v2 member",
+      "test": "pooled",
+      "mean": 63.5,
+      "std": 0.46,
+      "min": 63.19,
+      "max": 64.03
+    },
+    {
+      "system": "best single v2 member",
+      "test": "test_final",
+      "mean": 63.06,
+      "std": 0.68,
+      "min": 62.35,
+      "max": 63.7
+    },
+    {
+      "system": "best single v2 member",
+      "test": "trac2_test",
+      "mean": 73.42,
+      "std": 0.28,
+      "min": 73.11,
+      "max": 73.65
+    },
+    {
+      "system": "best single v2 member",
+      "test": "tw_gold",
+      "mean": 43.04,
+      "std": 1.71,
+      "min": 41.72,
+      "max": 44.97
+    },
+    {
+      "system": "v2 soft vote",
+      "test": "fb_gold",
+      "mean": 68.5,
+      "std": 0.1,
+      "min": 68.38,
+      "max": 68.57
+    },
+    {
+      "system": "v2 soft vote",
+      "test": "pooled",
+      "mean": 63.51,
+      "std": 0.08,
+      "min": 63.43,
+      "max": 63.59
+    },
+    {
+      "system": "v2 soft vote",
+      "test": "test_final",
+      "mean": 64.27,
+      "std": 0.32,
+      "min": 63.95,
+      "max": 64.59
+    },
+    {
+      "system": "v2 soft vote",
+      "test": "trac2_test",
+      "mean": 72.38,
+      "std": 0.34,
+      "min": 72.02,
+      "max": 72.69
+    },
+    {
+      "system": "v2 soft vote",
+      "test": "tw_gold",
+      "mean": 40.75,
+      "std": 0.75,
+      "min": 39.9,
+      "max": 41.29
+    }
+  ]
+}

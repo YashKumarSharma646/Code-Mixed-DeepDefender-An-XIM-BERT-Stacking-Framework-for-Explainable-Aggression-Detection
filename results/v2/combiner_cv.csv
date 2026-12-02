@@ -1,0 +1,6 @@
+combiner,cv_wF1 (decision sets)
+soft,65.97
+majority,65.48
+weighted,65.46
+hierarchical,68.42
+stacking,69.02

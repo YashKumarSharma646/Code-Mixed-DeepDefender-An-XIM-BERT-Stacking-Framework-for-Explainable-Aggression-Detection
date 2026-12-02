@@ -1,0 +1,21 @@
+system,test,mean,std,min,max
+CDD-v2,fb_gold,68.23,0.38,68.0,68.67
+CDD-v2,pooled,64.73,0.17,64.59,64.92
+CDD-v2,test_final,64.94,0.65,64.2,65.45
+CDD-v2,trac2_test,74.88,0.4,74.48,75.28
+CDD-v2,tw_gold,45.38,1.71,44.1,47.32
+HingRoBERTa-mixed [ALL],fb_gold,68.13,0.25,67.97,68.42
+HingRoBERTa-mixed [ALL],pooled,63.5,0.46,63.19,64.03
+HingRoBERTa-mixed [ALL],test_final,63.06,0.68,62.35,63.7
+HingRoBERTa-mixed [ALL],trac2_test,73.42,0.28,73.11,73.65
+HingRoBERTa-mixed [ALL],tw_gold,43.04,1.71,41.72,44.97
+best single v2 member,fb_gold,68.13,0.25,67.97,68.42
+best single v2 member,pooled,63.5,0.46,63.19,64.03
+best single v2 member,test_final,63.06,0.68,62.35,63.7
+best single v2 member,trac2_test,73.42,0.28,73.11,73.65
+best single v2 member,tw_gold,43.04,1.71,41.72,44.97
+v2 soft vote,fb_gold,68.5,0.1,68.38,68.57
+v2 soft vote,pooled,63.51,0.08,63.43,63.59
+v2 soft vote,test_final,64.27,0.32,63.95,64.59
+v2 soft vote,trac2_test,72.38,0.34,72.02,72.69
+v2 soft vote,tw_gold,40.75,0.75,39.9,41.29
