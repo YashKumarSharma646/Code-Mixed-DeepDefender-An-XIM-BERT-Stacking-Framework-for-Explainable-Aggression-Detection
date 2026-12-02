@@ -2,7 +2,8 @@ CODEMIX DEEPDEFENDER v2 — DATA RECORD
 =====================================
 What data we combined, what we train on, what we test on, and how big each part is.
 Used by notebooks/09_CDD_v2_Extended_Data.ipynb. Every number below was produced by that
-notebook's own data cells (seed 42) on 2026-11-30; the notebook prints the same tables when it runs.
+notebook's own data cells (seed 42); sections 3-5 hold the numbers of the actual Colab T4 run (2026-12-01,
+results/v2/split_sizes.csv). The notebook prints the same tables when it runs.
 
 Labels (3 classes):  CAG = Covertly Aggressive   NAG = Non-Aggressive   OAG = Overtly Aggressive
 
@@ -48,8 +49,8 @@ test_final 1,828 = identical to v1).
 ---------------------------------------------
   Split            Role                     CAG             NAG             OAG             Total
   ---------------  -----------------------  --------------  --------------  --------------  ------
-  train            training (combined)      25,725 (38.9%)  15,560 (23.5%)  24,880 (37.6%)  66,165
-  val              epoch selection only        828 (32.7%)     713 (28.1%)     994 (39.2%)   2,535
+  train            training (combined)      25,748 (38.9%)  15,558 (23.5%)  24,859 (37.6%)  66,165
+  val              epoch selection only        805 (31.8%)     715 (28.2%)   1,015 (40.0%)   2,535
   dev_select       decision set (TRAC-1 FB)    415 (41.5%)     170 (17.0%)     416 (41.6%)   1,001
   dev_trac2        decision set (TRAC-2 YT)    207 (23.3%)     491 (55.2%)     192 (21.6%)     890
   test_final       TEST  TRAC-1 FB (v1 set)    759 (41.5%)     311 (17.0%)     758 (41.5%)   1,828
@@ -79,15 +80,15 @@ Why these test sets:
 By label quality:
   Quality     Meaning                                     Rows    CAG     NAG     OAG     Share  Weight
   ----------  ------------------------------------------  ------  ------  ------  ------  -----  ------
-  trac1       TRAC-1 train (Facebook, human, TRAC labels) 11,073   4,499   2,017   4,557  16.7%   1.0
-  direct      external, human, already in TRAC labels     13,413   3,254   1,897   8,262  20.3%   1.0
-  mapped      external, human, label converted to TRAC    23,679   7,972   9,646   6,061  35.8%   0.5
+  trac1       TRAC-1 train (Facebook, human, TRAC labels) 11,007   4,493   2,014   4,500  16.6%   1.0
+  direct      external, human, already in TRAC labels     13,412   3,254   1,906   8,252  20.3%   1.0
+  mapped      external, human, label converted to TRAC    23,746   8,001   9,638   6,107  35.9%   0.5
   synthetic   template-generated                          18,000  10,000   2,000   6,000  27.2%   0.3
   ----------  ------------------------------------------  ------  ------  ------  ------  -----
-  total                                                    66,165  25,725  15,560  24,880
+  total                                                    66,165  25,748  15,558  24,859
 
-  Real (non-synthetic) rows: 48,165.  "Effective" size after weights: 41,726 rows, of which
-  trac1 26.5% | direct 32.1% | mapped 28.4% | synthetic 12.9%.
+  Real (non-synthetic) rows: 48,165.  "Effective" size after weights: 41,692 rows, of which
+  trac1 26.4% | direct 32.2% | mapped 28.5% | synthetic 13.0%.
 
 By source:
   Source                       Quality    Rows    CAG     NAG     OAG
@@ -105,7 +106,9 @@ By source:
   kumar2018_aggression         direct      1,132     786       0     346
   opius_codemixed_aggression   direct        770     371       0     399
   trac1_en_hinglish            direct        268     144      62      62
-  (counts are the training part only; the val slice took ~5% of the real rows)
+  (counts are the training part only; the val slice took ~5% of the real rows. The by-source counts
+   come from a local run whose val slice differed slightly from Colab's, so they can be off by ~1%;
+   the totals per quality above are the Colab run's.)
 
 By script (share of Devanagari letters per comment):
   train      Roman 61,464 (92.9%) | Devanagari 4,029 (6.1%) | mixed 672 (1.0%)
@@ -121,7 +124,7 @@ By script (share of Devanagari letters per comment):
 -------------------------------------------
 Each row's loss is multiplied by   w = quality_weight x class_balance_weight
   quality_weight : trac1 1.0, direct 1.0, mapped 0.5, synthetic 0.3   (section 4)
-  class_balance  : computed on the quality-weighted class totals (CAG 14,739 / NAG 9,337 / OAG 17,650)
+  class_balance  : computed on the quality-weighted class totals (CAG 14,748 / NAG 9,339 / OAG 17,606)
                    so that each class contributes equally to the loss overall.
 Why: mapped labels (e.g. "sarcastic -> CAG", "hate -> OAG") are noisier than human TRAC labels, and
 synthetic sentences are cleaner and more formulaic than real comments. They add coverage without being
@@ -174,3 +177,22 @@ prints this; the same value in a later session means identical splits).
       SOURCE_WEIGHT        change the quality weights of section 5.
   * Data sources, licences and label-mapping rules: Datasets/README.md and, in full detail,
     docs/NEW_DATASETS.md of the companion repo YashKumarSharma646/DeepDefender.
+
+  Note on reproducibility: val is a StratifiedGroupKFold slice, and its exact rows depend on the
+  scikit-learn version. The local check run and the Colab run gave the same totals (66,165 / 2,535)
+  but slightly different class counts. Test and decision sets are unaffected (fingerprint
+  5e6826c0af in both). Notebook 10 (v2.1) therefore freezes the val ids in val_ids.json.
+
+
+9. v2.1 (NOTEBOOK 10) CHANGES TO THE SPLITS
+-------------------------------------------
+  * The training rows, val slice and decontamination are the same as v2.0 (notebook 10 copies
+    splits_v2.pkl from v2.0's Drive folder).
+  * TRAC-1 Twitter gold (1,158) is split into a decision set dev_tw (~290 tweets, grouped and
+    stratified, seed 42) and a test set tw_test (the remaining ~870). Reason: v2.0 predicted CAG
+    for 941 of 1,158 tweets, and no decision set contained Twitter, so no choice could correct it.
+    Decision sets: dev_select + dev_trac2 + dev_tw. Tests: test_final, fb_gold, tw_test, trac2_test.
+    tw_test is not comparable with the 2018 shared task; v2.0 vs v2.1 on tw_test is fully paired.
+  * The quality weights and counterfactual identity augmentation are chosen by the data-mix
+    ablation in notebook 10 (section 10a). The exact sizes are written to results/v2.1/ after
+    that run, and will be added here.

@@ -27,6 +27,7 @@ what 1,828 test comments can prove.
 ## Table of contents
 
 - [What this repo actually contains](#what-this-repo-actually-contains)
+- [v2: extended data (notebooks 09–10)](#v2-extended-data-notebooks-0910)
 - [Motivation](#motivation)
 - [Repository structure](#repository-structure)
 - [Dataset](#dataset)
@@ -68,6 +69,31 @@ transparency, to show the full arc of what was tried and why the evaluation prot
 
 ---
 
+## v2: extended data (notebooks 09–10)
+
+The v1 study's main limitation was size: 1,828 test comments could not prove a sub-1-point gain. v2 retrains CDD
+on **one combined training set of 66,165 rows**: TRAC-1 train, 11 external human-labelled Hinglish corpora and
+18,000 synthetic rows, all loss-weighted by label quality. It is tested on **four real held-out test sets (~5k
+comments)**: v1's `test_final`, the official TRAC-1 Facebook and Twitter gold sets, and TRAC-2 (YouTube). The data
+and splits are documented in [`Datasets/DATA_SPLITS.txt`](Datasets/DATA_SPLITS.txt).
+
+**v2.0 results (notebook 09, full details in [`docs/RESULTS_v2.md`](docs/RESULTS_v2.md)):**
+
+* CDD-v2 (stacking) reaches **64.73 ± 0.17 pooled weighted F1** over three seeds. It beats its best single member
+  (+1.30 accuracy, Holm p = 0.017) and plain soft voting (+0.88, significant in all three seeds). With 2.7× more test
+  data, the ensemble gain that v1 could not prove is now resolved.
+* On v1's own `test_final` it scores 65.17 vs v1's 66.65 (p = 0.14): the extra data did not raise the in-domain score.
+* Out of domain it is uneven: 74.9 on TRAC-2 (YouTube) but 44.1 on TRAC-1 Twitter, where it predicts covert
+  aggression for 81% of tweets.
+* Fairness improved where v1 was worst: neutral nationality sentences flagged 6% (v1: 26%). Religion and gender stay
+  at ~15%, and the ensemble flags more than its best member.
+
+**v2.1 (notebook 10)** responds to those findings: a Twitter decision set, a data-mix ablation chosen on decision
+sets only, counterfactual identity augmentation, two-stage training and a TRAC-only control. Results will be added
+once its run is complete.
+
+---
+
 ## Motivation
 
 Hinglish is one of the most common registers on Indian social media: users switch between
@@ -103,6 +129,11 @@ CodeMix-DeepDefender/
 ├── .gitignore
 ├── data/
 │   └── README.md                 # dataset source, live-fetch instructions, corpus corrections
+├── Datasets/                     # v2 data: TRAC-1 + external + synthetic Hinglish, probes
+│   ├── README.md                 # sources, licences, label mapping
+│   └── DATA_SPLITS.txt           # how the data is combined, split and weighted
+├── results/
+│   └── v2/                       # notebook 09 exports: tables, figures, run_summary.json
 ├── notebooks/
 │   ├── 01_cnn_bilstm_roberta_embeddings.ipynb              # exploratory
 │   ├── 02_xlmr_base_finetuned.ipynb                        # exploratory
@@ -111,12 +142,15 @@ CodeMix-DeepDefender/
 │   ├── 05_muril_base_finetuned.ipynb                       # exploratory
 │   ├── 06_xlmr_bilstm_attention_advanced_normalization.ipynb  # exploratory
 │   ├── 07_final_xim_bert_stack_ensemble.ipynb              # exploratory — first (uncorrected) ensemble
-│   └── 08_CodeMix_DeepDefender_Final.ipynb                # FINAL — the complete, corrected pipeline
+│   ├── 08_CodeMix_DeepDefender_Final.ipynb                # v1 FINAL — the complete, corrected pipeline
+│   ├── 09_CDD_v2_Extended_Data.ipynb                      # v2.0 — combined extended data (executed run)
+│   └── 10_CDD_v2.1.ipynb                                  # v2.1 — data-mix ablation, Twitter decision set, CDA
 ├── src/
 │   ├── preprocessing.py          # the Hinglish normalization used by notebook 08
 │   └── inference.py              # load the 3 encoders + TF-IDF and run CDD's soft vote on new text
 └── docs/
-    └── RESULTS.md                # full result tables: significance, diversity, script, bias probe
+    ├── RESULTS.md                # v1 result tables: significance, diversity, script, bias probe
+    └── RESULTS_v2.md             # v2.0 results on the extended data
 ```
 
 Notebook `08` is fully self-contained: it downloads the data, cleans and splits it, fine-tunes
