@@ -13,16 +13,20 @@ authors:
     given-names: Piyajot
   - family-names: Kashish
 abstract: >-
-  CodeMix DeepDefender (CDD) is a soft-voting ensemble of three code-mix-aware
-  transformer encoders (HingRoBERTa-mixed, XLM-R, IndicBERTv2) and a
-  character/word TF-IDF classifier for aggression detection (Overtly /
-  Covertly / Non-Aggressive) in Hindi-English code-mixed text. The project
-  evaluates the ensemble with grouped cross-validation, a held-out test split
-  untouched by any design decision, paired significance testing (McNemar and
-  bootstrap) across three seeds, an error-diversity analysis, a
-  script-conditioned (Roman vs. Devanagari) breakdown, a 288-sentence
-  identity-bias probe, and SHAP explanations over the deployed ensemble.
+  CodeMix DeepDefender (CDD) detects aggression (Overtly / Covertly /
+  Non-Aggressive) in Hindi-English code-mixed text. The final system, CDD-v2.1,
+  combines three code-mix-aware transformer encoders (HingRoBERTa-mixed, XLM-R,
+  IndicBERTv2) and a character/word TF-IDF classifier with a logistic-regression
+  stacker, trained on TRAC-1 plus direct-label Hinglish corpora and synthetic
+  data. Every design choice is made on decision sets by pre-registered rules,
+  and the system is scored once on four real test sets (4,699 comments) with
+  paired significance testing (McNemar, bootstrap, Holm), a TRAC-only control,
+  error-diversity analysis, SHAP and Integrated Gradients explanations, an
+  identity-bias probe, counterfactual fairness tests and robustness checks.
+  The v1 study (soft vote, TRAC-1 only) is kept in the repository.
   Capstone project, Thapar Institute of Engineering & Technology.
+repository-code: "https://github.com/YashKumarSharma646/CodeMix-DeepDefender"
+version: "2.1"
 keywords:
   - hinglish
   - code-mixed text
@@ -31,6 +35,7 @@ keywords:
   - explainable AI
   - SHAP
   - transformers
+  - stacking ensemble
   - soft voting ensemble
   - statistical significance
   - fairness evaluation

@@ -253,7 +253,7 @@ historical comparison only — **do not treat these as comparable to the numbers
 | IndicBERT base, fine-tuned (03) | 64.27 | 54.31 |
 | MuRIL base, fine-tuned (05) | 60.81 | 60.90 |
 | mBERT base, fine-tuned (04) | 63.05 | 62.47 |
-| XIM-BERT-Stack ensemble (07) | 68.00 | 67.00 |
+| First stacking ensemble (07) | 68.00 | 67.00 |
 
 The 68.0%/67.0% figure for notebook `07`'s ensemble was measured on an 80/20 split of the same
 dev-set predictions used to select and tune it — not a held-out set untouched by any design

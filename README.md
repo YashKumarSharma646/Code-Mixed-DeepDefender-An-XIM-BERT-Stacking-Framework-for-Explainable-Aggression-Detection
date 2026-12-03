@@ -54,7 +54,7 @@ what 1,828 test comments can prove.
 
 ## What this repo actually contains
 
-This project went through two phases, and both are kept in the repo on purpose:
+This project went through three phases, and all are kept in the repo on purpose:
 
 1. **Notebooks `01`–`07`** — the original model-selection arc: a CNN baseline, five
    individually fine-tuned transformers, and a first ensemble (`XLM-R + IndicBERT + mBERT` with
@@ -69,8 +69,15 @@ This project went through two phases, and both are kept in the repo on purpose:
    is the model that resulted from redoing the work rigorously — different members, a cleaner
    protocol, and an explicit statistical verdict on its own headline claim.
 
-**`08_CodeMix_DeepDefender_Final.ipynb` is the deliverable.** Notebooks `01`–`07` are kept for
-transparency, to show the full arc of what was tried and why the evaluation protocol changed.
+3. **Notebooks `09`–`10` — v2.** The same protocol on a much larger combined Hinglish corpus and four real test
+   sets (~4.7k comments), which is enough to resolve the ensemble question. Notebook `10` chooses the training data,
+   training stage and combiner on decision sets only, by rules fixed in advance. Its result, **CDD-v2.1** (stacking),
+   is the final system ([`docs/RESULTS_v2.1.md`](docs/RESULTS_v2.1.md)).
+
+**`10_CDD_v2.1.ipynb` is the final deliverable; `08_CodeMix_DeepDefender_Final.ipynb` is the v1 study.** Notebooks
+`01`–`07` are kept for transparency, to show the full arc of what was tried and why the evaluation protocol changed.
+For a plain-language walk through the whole project, with a glossary, see
+[`docs/PROJECT_STORY.md`](docs/PROJECT_STORY.md).
 
 ---
 
@@ -169,7 +176,8 @@ CodeMix-DeepDefender/
 └── docs/
     ├── RESULTS.md                # v1 result tables: significance, diversity, script, bias probe
     ├── RESULTS_v2.md             # v2.0 results on the extended data
-    └── RESULTS_v2.1.md           # v2.1 results: the final system
+    ├── RESULTS_v2.1.md           # v2.1 results: the final system
+    └── PROJECT_STORY.md          # the whole project in plain language, with a glossary
 ```
 
 Notebook `08` is fully self-contained: it downloads the data, cleans and splits it, fine-tunes
@@ -509,7 +517,22 @@ member selection, and reported numbers).
 
 ## Getting started
 
-### Option A — Google Colab (recommended; matches how notebook 08 was built)
+### Final system (CDD-v2.1): notebook 10 in Colab
+
+1. Open `notebooks/10_CDD_v2.1.ipynb` in Colab and pick a GPU runtime (T4 is enough; about 4–5 h to the main
+   results, plus about 2.3 h per extra seed).
+2. `Run all`. Data comes from `Datasets/` (fetched by the notebook), every model is cached in `MyDrive/cdd_v21`,
+   and a rerun after a disconnect resumes from the cache. Notebook `09`'s folder `MyDrive/cdd_v2` is needed only
+   for the v2.0 comparison.
+3. The notebook exports `cdd_v21_results.zip`, whose contents are in [`results/v2.1/`](results/v2.1/).
+
+To classify new text with the trained models:
+
+```bash
+python src/inference.py --models-dir /path/to/cdd_v21 "tu bahut bakwas aadmi hai"
+```
+
+### v1 study: Option A — Google Colab (matches how notebook 08 was built)
 
 1. Open `notebooks/08_CodeMix_DeepDefender_Final.ipynb` in Colab.
 2. `Runtime → Change runtime type → L4 GPU` (or any CUDA GPU with ≥14 GB VRAM; batch size
@@ -522,8 +545,8 @@ member selection, and reported numbers).
 ### Option B — Local / server with a CUDA GPU
 
 ```bash
-git clone https://github.com/YashKumarSharma646/Code-Mixed-DeepDefender-An-XIM-BERT-Stacking-Framework-for-Explainable-Aggression-Detection.git
-cd Code-Mixed-DeepDefender-An-XIM-BERT-Stacking-Framework-for-Explainable-Aggression-Detection
+git clone https://github.com/YashKumarSharma646/CodeMix-DeepDefender.git
+cd CodeMix-DeepDefender
 
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -543,6 +566,9 @@ CDD on new text. `--version v2.1` (default) uses the final stacking system, with
 ---
 
 ## Limitations
+
+These points refer to the v1 study. The final system's limitations (single seed, Twitter domain shift, the
+ensemble re-adding identity bias) are listed in [`docs/RESULTS_v2.1.md`](docs/RESULTS_v2.1.md#10-limitations).
 
 - **Not the official TRAC-1 test sets.** Results are on the TRAC-1 *development* split
   (re-split into `dev-select` / `test-final`), since the official Facebook and Twitter test
