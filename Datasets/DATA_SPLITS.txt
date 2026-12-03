@@ -194,5 +194,19 @@ prints this; the same value in a later session means identical splits).
     Decision sets: dev_select + dev_trac2 + dev_tw. Tests: test_final, fb_gold, tw_test, trac2_test.
     tw_test is not comparable with the 2018 shared task; v2.0 vs v2.1 on tw_test is fully paired.
   * The quality weights and counterfactual identity augmentation are chosen by the data-mix
-    ablation in notebook 10 (section 10a). The exact sizes are written to results/v2.1/ after
-    that run, and will be added here.
+    ablation in notebook 10 (section 10a). Outcome of the full run (results/v2.1/data_choice.json):
+    mapped corpora removed (weight 0), synthetic kept at 0.3, counterfactual copies not used.
+
+  Final v2.1 sizes (results/v2.1/split_sizes.csv)        CAG     NAG     OAG    total
+    train rows with weight > 0 (v2.1 mix)                17,747   5,920  18,752  42,419
+    train rows (all, incl. weight-0 mapped)              25,748  15,558  24,859  66,165
+    counterfactual copies (built, not adopted)            2,095     903   1,859   4,857
+    val (early stopping)                                    805     715   1,015   2,535
+    decision: dev_select                                    415     170     416   1,001
+    decision: dev_trac2                                     207     491     192     890
+    decision: dev_tw                                        122      71      97     290
+    test: test_final                                        759     311     758   1,828
+    test: fb_gold                                           393     155     345     893
+    test: tw_test                                           253     259     356     868
+    test: trac2_test                                        187     294     629   1,110
+    pooled tests                                                                  4,699

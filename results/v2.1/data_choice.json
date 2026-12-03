@@ -1,0 +1,14 @@
+{
+  "SOURCE_WEIGHT": {
+    "trac1": 1.0,
+    "direct": 1.0,
+    "mapped": 0.0,
+    "synthetic": 0.3
+  },
+  "CDA": false,
+  "why": {
+    "mapped": "best of A/B/C = C (65.76 vs A 64.37, margin 0.5)",
+    "synthetic": "D 64.77 vs A 64.37, margin 0.5",
+    "cda": "E 65.51 vs A 64.37; probe FPR E 5.8 vs A 6.7"
+  }
+}

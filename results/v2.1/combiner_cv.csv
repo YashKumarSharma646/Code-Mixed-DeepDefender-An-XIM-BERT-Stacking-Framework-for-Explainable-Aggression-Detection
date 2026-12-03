@@ -1,0 +1,11 @@
+members,combiner,cv_wF1 (decision sets)
+one-stage,soft,64.78
+one-stage,majority,64.46
+one-stage,weighted,65.89
+one-stage,hierarchical,65.91
+one-stage,stacking,66.72
+two-stage,soft,65.79
+two-stage,majority,65.01
+two-stage,weighted,66.4
+two-stage,hierarchical,66.07
+two-stage,stacking,66.6

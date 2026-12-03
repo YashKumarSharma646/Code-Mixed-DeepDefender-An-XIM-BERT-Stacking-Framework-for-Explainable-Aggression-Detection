@@ -1,0 +1,36 @@
+system,perturbation,acc_%,consistency_%
+CDD-v2.1,none,63.83,100.0
+CDD-v2.1,elongation,63.17,96.17
+CDD-v2.1,vowel_drop,62.83,89.83
+CDD-v2.1,typo,64.67,89.33
+CDD-v2.1,filler,63.33,86.83
+CDD-v2.1,script_swap,65.33,97.5
+CDD-v2.1,fork cases (55),,94.0
+CDD-v2.0,none,64.83,100.0
+CDD-v2.0,elongation,63.5,94.5
+CDD-v2.0,vowel_drop,61.5,89.83
+CDD-v2.0,typo,62.17,88.0
+CDD-v2.0,filler,64.67,89.5
+CDD-v2.0,script_swap,64.83,98.33
+CDD-v2.0,fork cases (55),,92.0
+HingRoBERTa-mixed [ALL],none,63.83,100.0
+HingRoBERTa-mixed [ALL],elongation,63.67,94.83
+HingRoBERTa-mixed [ALL],vowel_drop,61.0,90.17
+HingRoBERTa-mixed [ALL],typo,63.17,88.5
+HingRoBERTa-mixed [ALL],filler,62.83,88.33
+HingRoBERTa-mixed [ALL],script_swap,64.33,99.0
+HingRoBERTa-mixed [ALL],fork cases (55),,94.0
+CDD-v1-replica,none,64.17,100.0
+CDD-v1-replica,elongation,64.33,95.67
+CDD-v1-replica,vowel_drop,60.33,89.5
+CDD-v1-replica,typo,63.83,88.5
+CDD-v1-replica,filler,64.83,90.17
+CDD-v1-replica,script_swap,64.5,97.5
+CDD-v1-replica,fork cases (55),,82.0
+HingRoBERTa-mixed [TRAC],none,63.5,100.0
+HingRoBERTa-mixed [TRAC],elongation,64.17,94.17
+HingRoBERTa-mixed [TRAC],vowel_drop,60.17,89.0
+HingRoBERTa-mixed [TRAC],typo,61.67,87.5
+HingRoBERTa-mixed [TRAC],filler,65.33,92.0
+HingRoBERTa-mixed [TRAC],script_swap,63.5,98.5
+HingRoBERTa-mixed [TRAC],fork cases (55),,90.0

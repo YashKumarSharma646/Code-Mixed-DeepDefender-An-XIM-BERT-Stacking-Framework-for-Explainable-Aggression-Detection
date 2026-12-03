@@ -1,0 +1,12 @@
+,CAG,NAG,OAG,total
+train (all rows),25748,15558,24859,66165
+counterfactual copies,2095,903,1859,4857
+val,805,715,1015,2535
+test_final,759,311,758,1828
+dev_select,415,170,416,1001
+fb_gold,393,155,345,893
+tw_test,253,259,356,868
+dev_tw,122,71,97,290
+trac2_test,187,294,629,1110
+dev_trac2,207,491,192,890
+"train (v2.1 mix, w > 0)",17747,5920,18752,42419

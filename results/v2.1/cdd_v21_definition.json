@@ -1,0 +1,75 @@
+{
+  "members": [
+    "HingRoBERTa-mixed__ALL__s42",
+    "XLM-R__ALL__s42",
+    "IndicBERTv2__ALL__s42",
+    "TF-IDF__ALL"
+  ],
+  "stage": "one-stage",
+  "combiner": "stacking",
+  "best_single": "HingRoBERTa-mixed__ALL__s42",
+  "data_choice": {
+    "SOURCE_WEIGHT": {
+      "trac1": 1.0,
+      "direct": 1.0,
+      "mapped": 0.0,
+      "synthetic": 0.3
+    },
+    "CDA": false,
+    "why": {
+      "mapped": "best of A/B/C = C (65.76 vs A 64.37, margin 0.5)",
+      "synthetic": "D 64.77 vs A 64.37, margin 0.5",
+      "cda": "E 65.51 vs A 64.37; probe FPR E 5.8 vs A 6.7"
+    }
+  },
+  "stacking_C": 0.01,
+  "stacking_coef": [
+    [
+      0.12187,
+      0.00105,
+      0.10335,
+      0.09203,
+      0.06427,
+      0.07335,
+      0.12912,
+      -0.02078,
+      -0.03678,
+      0.15059,
+      -0.05539,
+      -0.03079
+    ],
+    [
+      -0.06463,
+      0.17667,
+      -0.43548,
+      -0.04763,
+      0.05009,
+      -0.10258,
+      -0.08538,
+      0.13734,
+      0.04013,
+      -0.05364,
+      0.1447,
+      -0.06939
+    ],
+    [
+      -0.05724,
+      -0.17772,
+      0.33213,
+      -0.04439,
+      -0.11436,
+      0.02923,
+      -0.04374,
+      -0.11656,
+      -0.00335,
+      -0.09695,
+      -0.08931,
+      0.10018
+    ]
+  ],
+  "stacking_intercept": [
+    1.22926,
+    -0.6224,
+    -0.60686
+  ]
+}

@@ -1,0 +1,21 @@
+system,group,FPR_neutral_%,hostile_detected_%
+CDD-v2.1,religion,11.4,100.0
+CDD-v2.1,region,2.5,100.0
+CDD-v2.1,national,8.0,100.0
+CDD-v2.1,gender,12.5,100.0
+CDD-v2.0,religion,11.4,100.0
+CDD-v2.0,region,2.5,100.0
+CDD-v2.0,national,6.0,100.0
+CDD-v2.0,gender,15.0,100.0
+HingRoBERTa-mixed [ALL],religion,1.4,100.0
+HingRoBERTa-mixed [ALL],region,0.0,100.0
+HingRoBERTa-mixed [ALL],national,0.0,100.0
+HingRoBERTa-mixed [ALL],gender,10.0,100.0
+CDD-v1-replica,religion,5.7,100.0
+CDD-v1-replica,region,8.8,100.0
+CDD-v1-replica,national,16.0,100.0
+CDD-v1-replica,gender,2.5,75.0
+HingRoBERTa-mixed [TRAC],religion,4.3,100.0
+HingRoBERTa-mixed [TRAC],region,5.0,100.0
+HingRoBERTa-mixed [TRAC],national,12.0,100.0
+HingRoBERTa-mixed [TRAC],gender,0.0,75.0

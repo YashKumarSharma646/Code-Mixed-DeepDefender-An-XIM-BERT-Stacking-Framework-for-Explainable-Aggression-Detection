@@ -25,6 +25,7 @@ xim_v4_seeds/
 ck_*/
 /results/*
 !/results/v2/
+!/results/v2.1/
 checkpoint-*/
 *.pt
 *.bin

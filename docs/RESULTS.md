@@ -8,7 +8,7 @@ order throughout: `CAG`, `NAG`, `OAG`.
 For the earlier (superseded) results from notebooks `01`–`07`, see
 [Legacy results (notebooks 01–07)](#legacy-results-notebooks-0107) at the bottom of this file.
 
-The v2 results on the extended data (notebook `09`) are in [`RESULTS_v2.md`](RESULTS_v2.md).
+The v2 results on the extended data (notebook `09`) are in [`RESULTS_v2.md`](RESULTS_v2.md). The final system, CDD-v2.1 (notebook `10`), is in [`RESULTS_v2.1.md`](RESULTS_v2.1.md).
 
 ---
 

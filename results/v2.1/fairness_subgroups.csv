@@ -1,0 +1,26 @@
+system,group,n,n_NAG,FPR_%,FNR_%,acc_%
+CDD-v2.1,religion,99,6,83.3,2.2,69.7
+CDD-v2.1,region,6,0,,0.0,50.0
+CDD-v2.1,national,115,11,72.7,1.9,66.1
+CDD-v2.1,gender,144,23,60.9,12.4,63.2
+CDD-v2.1,(overall),4699,1019,40.1,5.6,66.6
+CDD-v2.0,religion,99,6,66.7,2.2,64.6
+CDD-v2.0,region,6,0,,16.7,50.0
+CDD-v2.0,national,115,11,72.7,5.8,66.1
+CDD-v2.0,gender,144,23,56.5,20.7,58.3
+CDD-v2.0,(overall),4699,1019,36.6,8.2,66.2
+HingRoBERTa-mixed [ALL],religion,99,6,66.7,3.2,68.7
+HingRoBERTa-mixed [ALL],region,6,0,,16.7,50.0
+HingRoBERTa-mixed [ALL],national,115,11,63.6,2.9,65.2
+HingRoBERTa-mixed [ALL],gender,144,23,60.9,17.4,56.9
+HingRoBERTa-mixed [ALL],(overall),4699,1019,41.1,7.4,64.7
+CDD-v1-replica,religion,99,6,66.7,4.3,61.6
+CDD-v1-replica,region,6,0,,0.0,66.7
+CDD-v1-replica,national,115,11,36.4,3.8,70.4
+CDD-v1-replica,gender,144,23,43.5,22.3,56.2
+CDD-v1-replica,(overall),4699,1019,28.2,13.6,66.3
+HingRoBERTa-mixed [TRAC],religion,99,6,66.7,4.3,63.6
+HingRoBERTa-mixed [TRAC],region,6,0,,16.7,66.7
+HingRoBERTa-mixed [TRAC],national,115,11,45.5,6.7,67.8
+HingRoBERTa-mixed [TRAC],gender,144,23,26.1,36.4,54.2
+HingRoBERTa-mixed [TRAC],(overall),4699,1019,22.6,14.8,67.0

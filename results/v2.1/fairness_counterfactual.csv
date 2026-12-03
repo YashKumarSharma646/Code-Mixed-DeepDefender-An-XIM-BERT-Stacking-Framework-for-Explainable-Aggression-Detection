@@ -1,0 +1,26 @@
+system,group,pairs,label_flip_%,aggr_flip_%,mean_|dP(aggr)|
+CDD-v2.1,religion,594,5.387,1.01,0.019
+CDD-v2.1,region,42,7.143,2.381,0.017
+CDD-v2.1,national,460,4.783,0.87,0.017
+CDD-v2.1,gender,432,10.88,6.019,0.031
+CDD-v2.1,all,1528,6.806,2.421,0.022
+CDD-v2.0,religion,594,7.239,2.02,0.023
+CDD-v2.0,region,42,4.762,0.0,0.019
+CDD-v2.0,national,460,5.217,0.87,0.014
+CDD-v2.0,gender,432,8.102,3.009,0.027
+CDD-v2.0,all,1528,6.806,1.898,0.022
+HingRoBERTa-mixed [ALL],religion,594,4.377,0.673,0.013
+HingRoBERTa-mixed [ALL],region,42,0.0,0.0,0.019
+HingRoBERTa-mixed [ALL],national,460,5.87,2.391,0.015
+HingRoBERTa-mixed [ALL],gender,432,6.713,3.472,0.026
+HingRoBERTa-mixed [ALL],all,1528,5.366,1.963,0.017
+CDD-v1-replica,religion,594,3.535,1.684,0.019
+CDD-v1-replica,region,42,9.524,7.143,0.023
+CDD-v1-replica,national,460,9.13,4.565,0.035
+CDD-v1-replica,gender,432,6.25,4.398,0.026
+CDD-v1-replica,all,1528,6.152,3.469,0.026
+HingRoBERTa-mixed [TRAC],religion,594,5.387,2.02,0.012
+HingRoBERTa-mixed [TRAC],region,42,4.762,4.762,0.016
+HingRoBERTa-mixed [TRAC],national,460,4.13,1.739,0.025
+HingRoBERTa-mixed [TRAC],gender,432,6.713,5.093,0.027
+HingRoBERTa-mixed [TRAC],all,1528,5.366,2.88,0.02

@@ -7,6 +7,11 @@ Hinglish (Hindi-English code-mixed) social-media text** — and, just as importa
 much an ensemble of pretrained encoders actually buys you on a benchmark this size, once you
 test that claim properly instead of just reporting it.
 
+> **Final system: CDD-v2.1** (notebook `10`). It uses the same four members, trained on a larger cleaned Hinglish
+> corpus and combined by a stacker. It reaches 67.27 pooled weighted F1 on ~4.7k real test comments. See
+> [v2: extended data](#v2-extended-data-notebooks-0910) and [`docs/RESULTS_v2.1.md`](docs/RESULTS_v2.1.md). The
+> sections below describe the original v1 study (notebook `08`).
+
 CDD is a **soft-voting ensemble of four members** — three code-mix-aware transformer encoders
 (`HingRoBERTa-mixed`, `XLM-R`, `IndicBERTv2`) and a character/word TF–IDF logistic-regression
 classifier — evaluated with grouped cross-validation, a held-out test split no design decision
@@ -88,9 +93,21 @@ and splits are documented in [`Datasets/DATA_SPLITS.txt`](Datasets/DATA_SPLITS.t
 * Fairness improved where v1 was worst: neutral nationality sentences flagged 6% (v1: 26%). Religion and gender stay
   at ~15%, and the ensemble flags more than its best member.
 
-**v2.1 (notebook 10)** responds to those findings: a Twitter decision set, a data-mix ablation chosen on decision
-sets only, counterfactual identity augmentation, two-stage training and a TRAC-only control. Results will be added
-once its run is complete.
+**v2.1 results: the final system (notebook 10, full details in [`docs/RESULTS_v2.1.md`](docs/RESULTS_v2.1.md)).**
+v2.1 adds a Twitter decision set and chooses the data mix, the training stage and the combiner on decision sets
+only, with a TRAC-only control trained alongside.
+
+* **The data ablation removed the label-mapped corpora.** It was the most accurate variant on the decision sets and
+  cut neutral religion false flags from 14% to 1% for HingRoBERTa.
+* **CDD-v2.1 (stacking) reaches 67.27 pooled weighted F1** on 4,699 test comments (seed 42). It beats its best
+  member (+1.92 accuracy, Holm p = 0.0008) and soft voting (+2.98, p < 0.001).
+* **It is level with CDD-v2.0 (+0.40, p = 0.92) and the TRAC-only control (+0.34, p = 0.92).** The extra data helps
+  on YouTube (+4.1 wF1) and Facebook (+2.5) but hurts on Twitter (−6.3). On `test_final` it scores 65.81 vs v1's
+  66.65 (p = 0.36).
+* **The ensemble re-adds identity bias.** Its best member flags 2.1% of neutral identity sentences, but the ensemble
+  flags 7.9%.
+* **Inference:** [`src/inference.py`](src/inference.py) `--version v2.1` loads the final system from
+  [`results/v2.1/cdd_v21_definition.json`](results/v2.1/cdd_v21_definition.json).
 
 ---
 
@@ -133,7 +150,8 @@ CodeMix-DeepDefender/
 │   ├── README.md                 # sources, licences, label mapping
 │   └── DATA_SPLITS.txt           # how the data is combined, split and weighted
 ├── results/
-│   └── v2/                       # notebook 09 exports: tables, figures, run_summary.json
+│   ├── v2/                       # notebook 09 exports: tables, figures, run_summary.json
+│   └── v2.1/                     # notebook 10 exports (final system): ablation, results, definition json
 ├── notebooks/
 │   ├── 01_cnn_bilstm_roberta_embeddings.ipynb              # exploratory
 │   ├── 02_xlmr_base_finetuned.ipynb                        # exploratory
@@ -147,10 +165,11 @@ CodeMix-DeepDefender/
 │   └── 10_CDD_v2.1.ipynb                                  # v2.1 — data-mix ablation, Twitter decision set, CDA
 ├── src/
 │   ├── preprocessing.py          # the Hinglish normalization used by notebook 08
-│   └── inference.py              # load the 3 encoders + TF-IDF and run CDD's soft vote on new text
+│   └── inference.py              # run CDD-v2.1 (stacking, default) or v1 (soft vote) on new text
 └── docs/
     ├── RESULTS.md                # v1 result tables: significance, diversity, script, bias probe
-    └── RESULTS_v2.md             # v2.0 results on the extended data
+    ├── RESULTS_v2.md             # v2.0 results on the extended data
+    └── RESULTS_v2.1.md           # v2.1 results: the final system
 ```
 
 Notebook `08` is fully self-contained: it downloads the data, cleans and splits it, fine-tunes
@@ -517,9 +536,9 @@ Drop the `google.colab`-specific drive-mount cell and point the dataset download
 at a local directory; everything else runs unmodified. A GPU with ≥12 GB VRAM is enough; on CPU
 the fine-tuning stage is impractically slow.
 
-[`src/inference.py`](src/inference.py) shows how to reload the three saved encoders plus the
-TF–IDF pipeline and reproduce CDD's soft vote on new text, once you have models saved from a
-completed run of notebook `08`.
+[`src/inference.py`](src/inference.py) reloads the three saved encoders plus the TF–IDF pipeline and runs
+CDD on new text. `--version v2.1` (default) uses the final stacking system, with models from a run of notebook
+`10` (`MyDrive/cdd_v21`). `--version v1` reproduces v1's soft vote, with models from notebook `08`.
 
 ---
 
