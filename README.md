@@ -7,25 +7,35 @@ Hinglish (Hindi-English code-mixed) social-media text** — and, just as importa
 much an ensemble of pretrained encoders actually buys you on a benchmark this size, once you
 test that claim properly instead of just reporting it.
 
-> **Final system: CDD-v2.1** (notebook `10`). It uses the same four members, trained on a larger cleaned Hinglish
-> corpus and combined by a stacker. It reaches 67.27 pooled weighted F1 on ~4.7k real test comments. See
-> [v2: extended data](#v2-extended-data-notebooks-0910) and [`docs/RESULTS_v2.1.md`](docs/RESULTS_v2.1.md). The
-> sections below describe the original v1 study (notebook `08`).
+**The final system is CDD-v2.1** ([`notebooks/10_CDD_v2.1.ipynb`](notebooks/10_CDD_v2.1.ipynb)). It has four
+members: three code-mix-aware transformer encoders (`HingRoBERTa-mixed`, `XLM-R`, `IndicBERTv2`) and a
+character/word TF-IDF classifier. They are trained on one cleaned Hinglish corpus of 42,419 rows (TRAC-1, five
+direct-label corpora and synthetic rows), and a logistic-regression stacker combines their predictions. The training
+data, training stage and combiner were all chosen on decision sets by rules fixed in advance. No test set was used
+for any choice.
 
-CDD is a **soft-voting ensemble of four members** — three code-mix-aware transformer encoders
-(`HingRoBERTa-mixed`, `XLM-R`, `IndicBERTv2`) and a character/word TF–IDF logistic-regression
-classifier — evaluated with grouped cross-validation, a held-out test split no design decision
-ever touched, paired significance testing (McNemar + bootstrap) across three seeds, an
-error-diversity analysis (Yule's Q), a script-conditioned breakdown (Roman vs. Devanagari), a
-288-sentence identity-bias probe, and SHAP explanations over the deployed ensemble itself.
+| CDD-v2.1, weighted F1 (%) | test_final | TRAC-1 FB | TRAC-1 Twitter | TRAC-2 YouTube | **Pooled (4,699)** |
+|---|---:|---:|---:|---:|---:|
+| | 65.81 | 70.57 | 47.38 | 79.22 | **67.27** |
 
-**Headline result:** CDD reaches **66.92 ± 0.24 weighted F1** over three seeds on `test-final`
-(n = 1,828) — the best system in every seed — but that margin over the single best encoder
-(**+0.77 to +0.82 points**) is **not statistically significant** (McNemar p > 0.36 in every
-seed). A power analysis shows this benchmark would need roughly **11× its current size** to
-resolve an effect that small. This repository documents both results honestly: the best model
-we found, and the evidence that its advantage over a single fine-tuned encoder is smaller than
-what 1,828 test comments can prove.
+**What the evidence supports:**
+
+* **Stacking is the real gain.** CDD-v2.1 is significantly better than its best single member (+1.92 accuracy, Holm
+  p = 0.0008) and than soft voting (+2.98, p < 0.001).
+* **More data is a trade-off, not a free gain.** Against the same pipeline trained on TRAC-1 only, it gains on
+  YouTube (+4.1 wF1, p = 0.007), changes Facebook insignificantly (+2.5), and loses on Twitter (−6.3, p = 0.008). The
+  pooled difference (+0.34) is not significant.
+* **It is audited, not just scored:** SHAP explanations are faithful (5.8× random), predictions are stable under
+  typos and script swaps (87–98%), and it flags 7.9% of neutral identity sentences (its best member alone: 2.1%).
+
+Full results: [`docs/RESULTS_v2.1.md`](docs/RESULTS_v2.1.md). Plain-language story and glossary:
+[`docs/PROJECT_STORY.md`](docs/PROJECT_STORY.md).
+
+**How the project got here.** The v1 study (notebook `08`) was a soft-voting ensemble trained on TRAC-1 only. It
+reached 66.92 ± 0.24 weighted F1 over three seeds on `test_final` (n = 1,828). Its +0.8-point margin over the best
+single encoder was not significant (McNemar p > 0.36), and a power analysis showed the test set was about 11× too
+small to resolve it. That finding motivated v2: more training data, four test sets and a learned combiner. The v1
+study is described in detail further down this page.
 
 ---
 
@@ -36,8 +46,8 @@ what 1,828 test comments can prove.
 - [Motivation](#motivation)
 - [Repository structure](#repository-structure)
 - [Dataset](#dataset)
-- [Method: the CodeMix DeepDefender pipeline](#method-the-codemix-deepdefender-pipeline)
-- [Results](#results)
+- [Method: the CodeMix DeepDefender pipeline](#method-the-codemix-deepdefender-pipeline-v1-study)
+- [Results (v1 study)](#results-v1-study)
 - [Is the ensemble gain real?](#is-the-ensemble-gain-real)
 - [Why ensembling doesn't help more](#why-ensembling-doesnt-help-more)
 - [Script sensitivity](#script-sensitivity)
@@ -234,7 +244,7 @@ The original 12,000/3,001 train/dev split is not used as-is. Notebook `08`:
 
 ---
 
-## Method: the CodeMix DeepDefender pipeline
+## Method: the CodeMix DeepDefender pipeline (v1 study)
 
 ```
               TRAC-1 Hindi (kmi-linguistics/trac-1)
@@ -322,7 +332,7 @@ combiner) is already fixed.
 
 ---
 
-## Results
+## Results (v1 study)
 
 On `test-final` (n = 1,828), seed 42. Full table including per-class F1 and per-script accuracy
 in [`docs/RESULTS.md`](docs/RESULTS.md).
