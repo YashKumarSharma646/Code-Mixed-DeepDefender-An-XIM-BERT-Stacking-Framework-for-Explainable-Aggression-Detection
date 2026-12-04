@@ -47,3 +47,6 @@ Thumbs.db
 
 # Misc
 *.log
+
+# website/ is a verbatim copy of the product repo; keep all of its files
+!/website/artifacts/models/mbert/

@@ -180,6 +180,8 @@ CodeMix-DeepDefender/
 │   ├── 08_CodeMix_DeepDefender_Final.ipynb                # v1 FINAL — the complete, corrected pipeline
 │   ├── 09_CDD_v2_Extended_Data.ipynb                      # v2.0 — combined extended data (executed run)
 │   └── 10_CDD_v2.1.ipynb                                  # v2.1 — data-mix ablation, Twitter decision set, CDA
+├── website/                      # the product (web app, API, Chrome extension), copied unchanged
+│                                 # from Saksham Tiwari's DeepDefender repo; see website/README.md
 ├── src/
 │   ├── preprocessing.py          # the Hinglish normalization used by notebook 08
 │   └── inference.py              # run CDD-v2.1 (stacking, default) or v1 (soft vote) on new text
@@ -189,6 +191,13 @@ CodeMix-DeepDefender/
     ├── RESULTS_v2.1.md           # v2.1 results: the final system
     └── PROJECT_STORY.md          # the whole project in plain language, with a glossary
 ```
+
+**`website/`** is the deployed product, live at
+[codemix-deepdefender.vercel.app](https://codemix-deepdefender.vercel.app): a Next.js web platform, a FastAPI backend
+with three detection engines (Claude, the native stacking ensemble, and a hybrid of the two) and a Chrome MV3
+extension. It is a verbatim copy of [Saksham2314/DeepDefender](https://github.com/Saksham2314/DeepDefender) at commit
+`2bc5eea` (2 Dec 2026), with its own structure, README and build instructions. Its native engine serves the earlier
+XLM-R + IndicBERT v2 + mBERT stacking ensemble; CDD-v2.1 is not yet served there.
 
 Notebook `08` is fully self-contained: it downloads the data, cleans and splits it, fine-tunes
 all three encoders with 5-fold out-of-fold prediction, fits the TF–IDF member, builds all three

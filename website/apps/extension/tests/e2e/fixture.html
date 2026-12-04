@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>CDD E2E fixture: cricket highlights comments</title>
+    <style>
+      body { font: 18px/1.5 system-ui, sans-serif; max-width: 760px; margin: 40px auto; color: #111; }
+      .c { padding: 10px 14px; border-bottom: 1px solid #ddd; }
+      #meme { display: block; margin: 24px 0; border: 1px solid #ccc; }
+      form { margin: 16px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Cricket final highlights: comments</h1>
+    <div class="c" id="nag">Kohli ki batting kya mast thi bhai, full paisa vasool!</div>
+    <div class="c" id="cag">Wah umpire, isko toh seedha nobel prize de do 🙃</div>
+    <div class="c" id="oag">Abe chup kar, tu ekdum chutiya hai aur tera dost bhi.</div>
+    <div class="c" id="swear">what a fucking brilliant innings yaar</div>
+    <div class="c" id="deva">भाई 😂 तू बहुत बड़ा chutiya है</div>
+
+    <form>
+      <input type="password" id="pw" value="chutiya123" />
+      <input id="txt" value="tu chutiya" />
+    </form>
+    <div contenteditable="true" id="ce">mera draft: tu chutiya hai</div>
+
+    <img id="meme" width="520" height="140" alt="meme" />
+    <img id="meme2" width="520" height="140" alt="meme with casual swearing" />
+    <a href="#navigated"><img id="adult" width="300" height="200" alt="cdd-e2e-explicit" /></a>
+    <div id="feed"></div>
+    <!-- A web component that renders its content inside a shadow root, after load (like Reddit's sidebars). -->
+    <recent-posts id="sidebar"></recent-posts>
+    <!-- Present from the start but hidden until the page "upgrades" it (as Reddit does
+         with its web components): only its style changes, never its text. -->
+    <div class="c" id="late" style="visibility: hidden">Upgraded later: tu bada chutiya nikla</div>
+    <div style="height: 1400px"></div>
+    <!-- A long feed far below the fold (beyond the scan-ahead zone). -->
+    <div style="height: 6000px"></div>
+    <section id="long"></section>
+
+    <script>
+      // An image whose text exists only as pixels (OCR fallback target).
+      const c = document.createElement("canvas");
+      c.width = 1040;
+      c.height = 280;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#000";
+      g.font = "bold 84px Arial, sans-serif";
+      g.fillText("tu ekdum chutiya", 40, 170);
+      document.getElementById("meme").src = c.toDataURL("image/png");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#000";
+      g.fillText("what a fucking day", 40, 170);
+      document.getElementById("meme2").src = c.toDataURL("image/png");
+      g.fillStyle = "#c9a27e";
+      g.fillRect(0, 0, c.width, c.height);
+      document.getElementById("adult").src = c.toDataURL("image/png"); // stands in for an 18+ image (see e2e patch)
+
+      // Late-arriving comment (dynamic content).
+      setTimeout(() => {
+        document.getElementById("feed").innerHTML = '<p class="c" id="dyn">Late comment: madarchod log yahan bhi aa gaye</p>';
+      }, 2500);
+
+      setTimeout(() => (document.getElementById("late").style.visibility = "visible"), 3000);
+
+      const long = document.getElementById("long");
+      for (let i = 0; i < 200; i++) {
+        const p = document.createElement("p");
+        p.className = "c feed";
+        p.textContent = i % 3 === 0 ? `Comment ${i}: abe tu bada chutiya hai yaar ${i}` : `Comment ${i}: kya mast match tha bhai, number ${i}`;
+        long.appendChild(p);
+      }
+
+      setTimeout(() => {
+        customElements.define("recent-posts", class extends HTMLElement {
+          connectedCallback() {
+            this.attachShadow({ mode: "open" }).innerHTML =
+              '<h3>Recent posts</h3><p id="sp" class="c">Sick chutiya throws cat into grinder</p>';
+          }
+        });
+      }, 1500);
+    </script>
+  </body>
+</html>
