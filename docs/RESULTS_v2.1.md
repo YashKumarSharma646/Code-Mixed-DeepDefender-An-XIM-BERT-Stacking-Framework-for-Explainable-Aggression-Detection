@@ -154,7 +154,9 @@ over their log-probabilities. The stacker is fitted on `dev_select` + `dev_trac2
   The non-significant ones (+0.3 to +0.4) are not.
 * **The ablation used one encoder for 3 epochs.** The chosen mix is the best for HingRoBERTa and is assumed to
   carry over to the other members.
-* **Twitter remains out of domain.** No Twitter training data exists in the combined set. `dev_tw` can only tune the
+* **Twitter remains out of domain.** None of the combined set is TRAC-1 Twitter data. Two direct corpora (ComMA,
+  Kumar et al. 2018) were collected partly from Twitter according to their papers, but the files do not record the
+  platform, so their Twitter share is unknown and small at most. `dev_tw` can only tune the
   combiner, not the members.
 * **Identity subgroups on real data are small** (6–23 non-aggressive comments per group), so the subgroup rates in
   `fairness_subgroups.csv` are uncertain.
