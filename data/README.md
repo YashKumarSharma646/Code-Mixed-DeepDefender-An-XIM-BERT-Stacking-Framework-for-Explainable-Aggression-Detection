@@ -7,9 +7,10 @@ Trolling, Aggression and Cyberbullying (TRAC-1, 2018)** — the `agr_hi` (Hindi)
 Comments were collected primarily from Facebook and manually annotated into three aggression
 levels.
 
-As of the final pipeline (`notebooks/08_CodeMix_DeepDefender_Final.ipynb`), **this repository
-does not redistribute the raw CSVs.** The notebook fetches them itself, at run time, from the
-official [`kmi-linguistics/trac-1`](https://github.com/kmi-linguistics/trac-1) GitHub mirror:
+Copies of the two CSVs are kept in this folder (and in `Datasets/`) for academic, non-commercial research
+only. They remain under the original TRAC data-sharing terms and are **not** covered by the repository's MIT
+license. Notebook `08` does not depend on these copies: it fetches the files at run time from the official
+[`kmi-linguistics/trac-1`](https://github.com/kmi-linguistics/trac-1) GitHub mirror:
 
 ```python
 BASE = "https://raw.githubusercontent.com/kmi-linguistics/trac-1/master/hindi"

@@ -20,12 +20,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-NOTE ON DATASET: The Hindi-English aggression dataset referenced by this project
-originates from the First Workshop on Trolling, Aggression and Cyberbullying
-(TRAC-1, 2018). It is NOT redistributed in this repository; `notebooks/08_CodeMix_
-DeepDefender_Final.ipynb` fetches it at run time from the original
-`kmi-linguistics/trac-1` source (see `data/README.md`). The dataset remains subject
-to its original TRAC data-sharing terms and is NOT covered by the MIT license above.

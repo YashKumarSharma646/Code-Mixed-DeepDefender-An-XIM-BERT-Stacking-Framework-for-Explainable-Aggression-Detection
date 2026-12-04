@@ -624,6 +624,7 @@ Two research papers based on this work are in preparation and not yet published:
 
 ## License
 
-Code in this repository is released under the [MIT License](LICENSE). The TRAC-1 dataset is
-fetched at run time from its original source and is not redistributed in this repository — see
-[`data/README.md`](data/README.md) for details and terms.
+Code in this repository is released under the [MIT License](LICENSE). The datasets are **not** covered by the MIT
+license. TRAC-1 (`data/`, `Datasets/agr_hi_*.csv`) and the external corpora in `Datasets/` are redistributed for
+academic, non-commercial research only, under their original terms. Several are non-commercial or research-only;
+see the licence table in [`Datasets/README.md`](Datasets/README.md) and cite the original papers.
